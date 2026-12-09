@@ -1,5 +1,7 @@
 # gittu
 
+<p align="center"><img src="docs/icon.svg" width="128" alt="gittu icon" /></p>
+
 [![Release](https://img.shields.io/github/v/release/vulcanshen/gittu)](https://github.com/vulcanshen/gittu/releases)
 [![License](https://img.shields.io/github/license/vulcanshen/gittu)](LICENSE)
 
@@ -178,7 +180,7 @@ upstream was deleted on the remote says `upstream gone`.
 
 `[4]` DESCRIPTION is the whole message of the commit under `[3]`'s cursor (`z` there puts it on the whole screen), and `[5]` FILES beside it lists the files it
 changed against the commit before it; both change as you move: `+` added, `-` deleted, `~` changed (a rename is `~ old → new`). `Enter` on a commit takes you there, and `Enter`
-on a file opens its two versions side by side, UNIFIED or SPLIT (`h`/`l`). `D` on a commit starts the Diff mode with
+on a file opens its two versions side by side, UNIFIED or SPLIT (`h`/`l`). `D` on a commit starts the Diffing mode with
 that commit as the base, `[3]` and `[5]` both in it: move to another commit and `[5]` lists the files that differ
 between the two. `Enter` takes you to `[5]`, where `Enter` opens a file the same way; `Esc` goes back the way you came,
 and on `[3]` leaves the mode.

@@ -873,7 +873,7 @@ func TestFirstCommitFiles(t *testing.T) {
 // --- task 7: two commits compared ---
 
 // TestDiffTwoCommits is task 7 on tdp panel.9 "With a details panel"
-// (panel-185, panel-186): D on a commit makes it the anchor of the Diff mode,
+// (panel-185, panel-186): D on a commit makes it the anchor of the Diffing mode,
 // [2] and [3] both in it, the focus staying on [2]; [3] follows the cursor
 // with the files that differ, the anchor the base; Enter sends the focus to
 // [3], Enter there compares a file; Esc goes back the way it came: the diff,
@@ -887,9 +887,9 @@ func TestDiffTwoCommits(t *testing.T) {
 	d.Press("Space")
 	has(t, d, "[D]iff")
 	d.Press("Esc", "D")
-	has(t, d, "Diff", "D|Enter:diff", "Move to another commit to diff with "+git.Short(a.SHA))
+	has(t, d, "Diffing", "D|Enter:diff", "Move to another commit to diff with "+git.Short(a.SHA))
 	if h.histP.InMode() == nil || h.filesP.InMode() == nil || g.a.Screen().Focused() != h.histP {
-		t.Fatal("D did not put [2] and [3] in the Diff mode, the focus on [2]")
+		t.Fatal("D did not put [2] and [3] in the Diffing mode, the focus on [2]")
 	}
 	hasNot(t, d, "Enter:files", "tab z:zoom") // [2]'s bottom hint is the mode's keys (tdp K11); [3], not in it, keeps its z:zoom
 	b := g.snap.Commits[0]                    // gg: the top commit, [3] following
@@ -915,15 +915,15 @@ func TestDiffTwoCommits(t *testing.T) {
 		t.Error("Tab in the mode did not go to [4]")
 	}
 	d.Press("4") // [3], the message, waits as [1] does
-	has(t, d, "Press [Esc] to leave Diff first")
+	has(t, d, "Press [Esc] to leave Diffing first")
 	if g.a.Screen().Focused() != h.filesP {
 		t.Error("3 in the mode left [4]")
 	}
 	d.Press("Esc", "2")
-	has(t, d, "Press [Esc] to leave Diff first")
+	has(t, d, "Press [Esc] to leave Diffing first")
 	d.Press("Esc", "Esc", "Esc") // the toast, [4] back to [2], out of the mode
 	if h.histP.InMode() != nil || h.filesP.InMode() != nil {
-		t.Error("Esc did not leave the Diff mode")
+		t.Error("Esc did not leave the Diffing mode")
 	}
 	has(t, d, "GRAPH", git.Short(b.Parents[0])+" ↔ "+git.Short(b.SHA), "Enter:files") // [3] the commit's own files again, [2]'s own hint
 }

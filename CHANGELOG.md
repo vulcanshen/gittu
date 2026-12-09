@@ -2,6 +2,12 @@
 
 Each release names the version of terminu design (tdp) it follows.
 
+## Unreleased
+
+- Comparing two commits is the Diffing mode now, as its frame says (tdp v1.3.7); `D` starts it as before
+- On Windows, closing the console window no longer leaves gittu waiting to end
+- The README shows gittu's icon under its title (tdp v1.3.9)
+
 ## v0.2.0 — tdp v1.3.6
 
 - Every line between the panels moves, from the panel you are on: `>` and `<` make it wider and narrower, `+` and `-`

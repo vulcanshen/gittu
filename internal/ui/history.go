@@ -727,7 +727,7 @@ func (h *historyScreen) openFile() tea.Cmd {
 	return h.g.a.OpenDiff(h.filesP, it)
 }
 
-// diffMode is [2]'s Diff mode (tdp panel.9): two commits hold many, so
+// diffMode is [2]'s Diffing mode (tdp panel.9): two commits hold many, so
 // diffing them lists the files that differ, the anchor the base, in [4]
 // ("With a details panel", the user's pick): [4] follows [2]'s cursor in the
 // mode, D or Enter sends the focus there, Esc goes back the way it came.
