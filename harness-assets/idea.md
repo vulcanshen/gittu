@@ -360,6 +360,11 @@ gittu 換上去、拿掉自己寫的；方向跟 gittu 原本相反（> 讓有 f
 user 照原話：「我發現我們少做了 social preview」
 之後（2026-11-24）：「我想要調整一下我們 social preview 的風格……設計一個新的家族 social preview 風格嗎? 家族是 terminal tui tool, 所以應該是賽博龐克風」；看了 HUD、Horizon、Screen 三個方向：「B 的那個地平線反而是最離題的，A,C 都還行，單是都差強人意」；照網站介紹 app 的方式（真的畫面斜著跑出邊緣）做了 D：「我覺得挺棒的，但圖片其實呈現不會很大，TUI 畫面細節其實展現不出來」；比較整個畫面與只截一塊之後：「我覺得 before 比較好，但是角度可以用 after 的」；「空心大字留，但可以明顯一點」「我們左邊的 panel 用 '<' 縮小一點, 然後 focus 在 panel 3 上來取圖」；「空心大字太顯眼了」「'<' 更多一點……直接用我現在設定的寬度」；定案：「這張可以，很棒」
 
+## 分支自己的 pull、push，fetch 對不上（2026-12-09）
+
+user 照原話：「我要能夠針對該分支（不用切換），的 push 和 pull 功能, 還有 fetch all 現在是 global operation, 但是我在 fetch all 之後，感覺有問題, remote 和 local 對不上」
+說明了做法（[2] 本機分支上 p、P 作用在 cursor 那個分支，別的分支的 pull 只 fast-forward；fetch 加 --prune，tag 不清）之後：「好，照這樣做」
+
 ## 後續可擴充
 
 - 開工之後，依實際使用時發現的 GUI 和 TUI 不合的地方，回頭打磨細節。

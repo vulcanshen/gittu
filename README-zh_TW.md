@@ -148,7 +148,7 @@ operation 裡是 Default layout。
 
 | 在哪裡 | `Enter` | `Space` 選單裡 |
 |---|---|---|
-| `[2]` BRANCHES：本地分支 | 到 `[3]` 它的 commit | `[c]`heck out、`[M]erge` 進目前的分支、把目前的分支 Re`[b]`ase 到它上面、`[r]`ename、`[x]` Delete、Push |
+| `[2]` BRANCHES：本地分支 | 到 `[3]` 它的 commit | `[c]`heck out、`[M]erge` 進目前的分支、把目前的分支 Re`[b]`ase 到它上面、`[r]`ename、`[x]` Delete、`[p]`ull、`[P]`ush |
 | `[2]` REMOTES：遠端分支 | 到 `[3]` 它的 commit；沒有對應的本地分支時，先 checkout 成本地分支 | `[c]`heck out 成追蹤它的本地分支、`[M]erge`、Re`[b]`ase、`[x]` Delete 遠端的分支 |
 | `[2]` TAGS：tag | 到 `[3]` 它的 commit | `[c]`heck out（HEAD 會 detached）、`[x]` Delete、Push |
 | `[2]` STASHES：stash | 它存的檔案，跟 commit 一樣 | `[a]`pply、P`[o]`p、`[x]` Drop |
@@ -159,6 +159,10 @@ operation 裡是 Default layout。
 `[2]` 有 BRANCHES、REMOTES、TAGS、STASHES 四個分頁，用 `h`、`l` 切換。分支圖畫全部的本地分支與 tag。`[3]` 有兩個分頁，用 `h`、`l` 切換：
 CURRENT（打開時在這裡）把 `[2]` cursor 所在的分支、遠端分支或 tag 那條固定在最左邊，`[2]` 移動時跟著換；ALL 把 main（或 master）
 那條固定在最左邊。遠端分支一開始只畫本地分支追蹤的或同名的那些，在 `[3]` 的 `Space` 選單選 Show remote branches 才全部畫出來。在 `[3]` 上按 `z` 放大到整個畫面，再按一次還原。upstream 在遠端被刪掉的分支，後面寫 `upstream gone`。
+
+在分支上按 `p`、`P`，不用切換過去就能 pull、push 那個分支。Pull 只會把它往前帶到 upstream 的位置；分支上有 upstream 沒有的
+commit 時，要先切過去再 merge 或 rebase。Push 推到它的 upstream，還沒有 upstream 時先問要不要推到 remote 並追蹤。在目前的分支上按，
+就是 global 的 Pull、Push。
 
 `[4]` DESCRIPTION 是 `[3]` cursor 那個 commit 完整的訊息（在那裡按 `z` 放大到整個畫面），旁邊的 `[5]` FILES 列出它對上一個 commit 改了的檔案，cursor 一動兩個都跟著換：`+` 新增、`-` 刪除、`~` 修改（改名是
 `~ 舊 → 新`）。在 commit 上按 `Enter` 會到 `[5]`，在檔案上按 `Enter`，左右對照打開它的兩個版本，UNIFIED 或 SPLIT（`h`、`l` 切換）。
@@ -185,9 +189,9 @@ stage 起來；Ignore 把檔案加進 `.gitignore`，git 原本有追蹤的就�
 
 ### 整個 repo 的動作
 
-每個 `Space` 選單裡的 `Global operation`，列出對整個 repo 的動作：`[c]`ommit、Amend、`[p]`ull、Pull all（每個 remote 都 fetch，再 pull 目前的分支）、`[P]`ush、`[f]`etch、
+每個 `Space` 選單裡的 `Global operation`，列出對整個 repo 的動作：`[c]`ommit、Amend、`[p]`ull、Pull all（每個 remote 都 fetch，再 pull 目前的分支）、`[P]`ush、`[f]`etch（每個 remote 都 fetch，遠端刪掉的分支也跟著拿掉；tag 不動）、
 在 HEAD `[b]`ranch、`[M]`erge 一個分支、在 HEAD 打 `[t]`ag、`[S]`tash、Discard all、`[R]`efresh；merge、rebase、cherry-pick、
-revert 做到一半時，還有 `[A]`bort 與 Continue。這些鍵在 panel 上也能直接按，panel 自己用了同一個鍵時以 panel 的為準：在 `[2]`、`[3]` 上 `c` 是 checkout，Commit 從 global operation 執行；在 `[2]` 上 `b` 是 rebase，Branch 從 global operation 執行；在 `[1]` 上 `t`、`b` 是解衝突區塊用的，在檔案清單上按了不作用。讓 panel 之間的每一條線回到原位的 `[=]` Default layout 也在這裡。
+revert 做到一半時，還有 `[A]`bort 與 Continue。這些鍵在 panel 上也能直接按，panel 自己用了同一個鍵時以 panel 的為準：在 `[2]`、`[3]` 上 `c` 是 checkout，Commit 從 global operation 執行；在 `[2]` 上 `b` 是 rebase，Branch 從 global operation 執行，分支上的 `p`、`P` 是那個分支自己的；在 `[1]` 上 `t`、`b` 是解衝突區塊用的，在檔案清單上按了不作用。讓 panel 之間的每一條線回到原位的 `[=]` Default layout 也在這裡。
 
 gittu 每 3 秒重新讀一次 repo，在外面改了東西，畫面也會跟著變，App Log（`!`）會寫出改了什麼。
 

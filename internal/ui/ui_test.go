@@ -1122,21 +1122,134 @@ func TestStashOperations(t *testing.T) {
 	has(t, d, "Dropped stash@{0}")
 }
 
+// TestPushBranch: P on a branch not checked out pushes it, staying where you
+// are (the user, 2026-12-09): to its upstream, whatever its name there; with
+// none, asking first, as Push does, then tracking it.
 func TestPushBranch(t *testing.T) {
 	r := gittest.Sample(t)
+	r.Git("push", "-q", "origin", "topic:refs/heads/away")
+	r.Git("branch", "-q", "--track", "side", "origin/away")
+	r.Git("checkout", "-q", "side")
+	side := r.Commit("side.txt", "side\n", "Go aside")
+	r.Git("checkout", "-q", "main")
+	g, d := start(t, r, 100, 32)
+	selectBranch(d, g, kindBranch+"side")
+	d.Press("P")
+	done(t, g, d)
+	has(t, d, "Pushed side to origin/away")
+	if out := r.Git("ls-remote", "origin", "refs/heads/away", "refs/heads/side"); !strings.Contains(out, side) || strings.Contains(out, "refs/heads/side") {
+		t.Errorf("side went elsewhere than origin/away:\n%s", out)
+	}
+
+	selectBranch(d, g, kindBranch+"topic")
+	d.Press("P")
+	has(t, d, "Push topic to origin and track it?")
+	d.Press("Enter")
+	done(t, g, d)
+	has(t, d, "Pushed topic to origin/topic")
+	if up := strings.TrimSpace(r.Git("rev-parse", "--abbrev-ref", "topic@{upstream}")); up != "origin/topic" {
+		t.Errorf("topic tracks %q, want origin/topic", up)
+	}
+	if cur := strings.TrimSpace(r.Git("branch", "--show-current")); cur != "main" {
+		t.Errorf("%s is checked out, want main", cur)
+	}
+}
+
+// elsewhere is a second clone of r's origin: someone else pushing to it.
+func elsewhere(t *testing.T, r *gittest.Repo) *gittest.Repo {
+	t.Helper()
+	o := gittest.New(t)
+	o.Git("remote", "add", "origin", strings.TrimSpace(r.Git("remote", "get-url", "origin")))
+	o.Git("fetch", "-q", "origin")
+	return o
+}
+
+// topicBehind is the Sample with topic tracking origin/topic, which has a
+// commit more pushed from elsewhere, fetched: topic ↓1.
+func topicBehind(t *testing.T) (r, o *gittest.Repo) {
+	t.Helper()
+	r = gittest.Sample(t)
+	r.Git("push", "-q", "-u", "origin", "topic")
+	o = elsewhere(t, r)
+	o.Git("checkout", "-q", "-b", "topic", "origin/topic")
+	o.Commit("more.txt", "more\n", "More on topic")
+	o.Git("push", "-q", "origin", "topic")
+	r.Git("fetch", "-q")
+	return r, o
+}
+
+// itemAction is the action of p's item under its cursor labelled so.
+func itemAction(t *testing.T, p *terminu.Panel, label string) terminu.Action {
+	t.Helper()
+	for _, a := range p.Actions {
+		if a.Label == label && a.Scope == terminu.ItemScope && (a.Hidden == nil || !a.Hidden()) {
+			return a
+		}
+	}
+	t.Fatalf("no %s", label)
+	return terminu.Action{}
+}
+
+// TestPullBranch: p on a branch not checked out brings it up to its
+// upstream, staying where you are (the user, 2026-12-09); off for a branch
+// with no upstream (tdp M6).
+func TestPullBranch(t *testing.T) {
+	r, o := topicBehind(t)
+	g, d := start(t, r, 100, 32)
+	has(t, d, "topic ↓1")
+	selectBranch(d, g, kindBranch+"feature")
+	if !itemAction(t, g.history.branchP, "Pull").Disabled() {
+		t.Error("Pull is on for feature, which has no upstream")
+	}
+	selectBranch(d, g, kindBranch+"topic")
+	d.Press("p")
+	done(t, g, d)
+	has(t, d, "Pulled topic from origin/topic")
+	hasNot(t, d, "topic ↓1")
+	if got, want := strings.TrimSpace(r.Git("rev-parse", "topic")), strings.TrimSpace(o.Git("rev-parse", "topic")); got != want {
+		t.Errorf("topic is at %s, want %s", got, want)
+	}
+	if cur := strings.TrimSpace(r.Git("branch", "--show-current")); cur != "main" {
+		t.Errorf("%s is checked out, want main", cur)
+	}
+}
+
+// TestPullBranchDiverged: a branch with commits its upstream does not have
+// can't just move forward; the error says to check it out, git's own lines
+// in the App Log (tdp components.5).
+func TestPullBranchDiverged(t *testing.T) {
+	r, _ := topicBehind(t)
+	r.Git("checkout", "-q", "topic")
+	mine := r.Commit("mine.txt", "mine\n", "Mine on topic")
+	r.Git("checkout", "-q", "main")
 	g, d := start(t, r, 100, 32)
 	selectBranch(d, g, kindBranch+"topic")
-	d.Do(func() tea.Cmd {
-		for _, a := range g.history.branchP.Actions {
-			if a.Label == "Push" && (a.Hidden == nil || !a.Hidden()) {
-				return a.Do()
-			}
-		}
-		t.Fatal("no Push on a branch")
-		return nil
-	})
+	d.Press("p")
 	done(t, g, d)
-	has(t, d, "Pushed topic to origin")
+	has(t, d, "PULL FAILED", "topic and origin/topic have both moved on: it can't be fast-forwarded.", "Check out topic to merge or rebase it.")
+	if got := strings.TrimSpace(r.Git("rev-parse", "topic")); got != mine {
+		t.Errorf("topic moved to %s", got)
+	}
+	d.Press("Esc", "!")
+	has(t, d, "[rejected]")
+}
+
+// TestBranchKeysOnCurrent: on the branch checked out, [2]'s p and P are the
+// global Pull and Push, the panel's keys first (tdp M4).
+func TestBranchKeysOnCurrent(t *testing.T) {
+	r := gittest.Sample(t)
+	r.Git("stash", "drop", "-q")
+	r.Commit("ahead.txt", "a\n", "Get ahead")
+	g, d := start(t, r, 100, 32)
+	selectBranch(d, g, kindBranch+"main")
+	d.Press("Space")
+	has(t, d, "this branch from its upstream", "this branch to its upstream")
+	d.Press("Esc", "P")
+	done(t, g, d)
+	has(t, d, "Pushed main to origin/main")
+	d.Press("p")
+	done(t, g, d)
+	has(t, d, "Pulled main")
 }
 
 // --- task 9: a commit's operations ---
@@ -1262,6 +1375,41 @@ func TestFetchPullPush(t *testing.T) {
 	has(t, d, "Fetched every remote and pulled main")
 	if _, err := r.Try("rev-parse", "--verify", "backup/main"); err != nil {
 		t.Errorf("backup was not fetched: %v", err)
+	}
+}
+
+// TestFetchPrunes: Fetch and Pull all take out the remote branches deleted on
+// the remote, and a local branch that tracked one says upstream gone (the
+// user, 2026-12-09: after a fetch, remote and local did not match). Tags stay.
+func TestFetchPrunes(t *testing.T) {
+	r := gittest.Sample(t)
+	r.Git("stash", "drop", "-q")
+	r.Git("push", "-q", "-u", "origin", "topic")
+	r.Git("push", "-q", "-u", "origin", "feature")
+	r.Git("tag", "here-only")
+	origin := strings.TrimSpace(r.Git("remote", "get-url", "origin"))
+	r.Git("--git-dir="+origin, "branch", "-q", "-D", "topic", "feature") // deleted there by someone else
+	g, d := start(t, r, 120, 32)
+	hasNot(t, d, "upstream gone")
+	gone := func(name string) bool {
+		return !slices.ContainsFunc(g.snap.Remotes, func(b git.RemoteBranch) bool { return b.Name == "origin/"+name })
+	}
+	d.Press("f")
+	done(t, g, d)
+	has(t, d, "topic "+glyphGone+" upstream gone", "feature "+glyphGone+" upstream gone")
+	if !gone("topic") || !gone("feature") {
+		t.Errorf("remote branches deleted there are still here: %v", g.snap.Remotes)
+	}
+
+	r.Git("push", "-q", "-u", "origin", "topic")
+	r.Git("--git-dir="+origin, "branch", "-q", "-D", "topic")
+	d.Do(func() tea.Cmd { return runGlobal(t, g, "Pull all") })
+	done(t, g, d)
+	if !gone("topic") {
+		t.Errorf("Pull all left origin/topic, deleted there: %v", g.snap.Remotes)
+	}
+	if _, err := r.Try("rev-parse", "--verify", "refs/tags/here-only"); err != nil {
+		t.Errorf("a tag made here only went with the fetch: %v", err)
 	}
 }
 

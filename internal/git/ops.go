@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -152,10 +153,29 @@ func (r *Repo) PushTag(remote, name string) error {
 	return err
 }
 
-// PushBranch pushes a local branch to remote.
-func (r *Repo) PushBranch(remote, name string) error {
-	_, err := r.Run("push", remote, "refs/heads/"+name)
+// PushBranch pushes a local branch to its upstream, whatever its name there;
+// the current one or not.
+func (r *Repo) PushBranch(b Branch) error {
+	_, err := r.Run("push", b.UpstreamRemote, "refs/heads/"+b.Name+":"+b.UpstreamRef)
 	return err
+}
+
+// PullBranch brings a local branch that is not checked out up to its
+// upstream, fetching it: only forward, the working tree untouched. A branch
+// with commits its upstream does not have fails with NonFastForward.
+func (r *Repo) PullBranch(b Branch) error {
+	_, err := r.Run("fetch", b.UpstreamRemote, b.UpstreamRef+":refs/heads/"+b.Name)
+	return err
+}
+
+// NonFastForward reports git refusing to move a branch for it is not behind
+// only: both sides have commits of their own.
+func NonFastForward(err error) bool {
+	var e *Error
+	if !errors.As(err, &e) {
+		return false
+	}
+	return slices.ContainsFunc(e.Lines, func(l string) bool { return strings.Contains(l, "(non-fast-forward)") })
 }
 
 // PushRemote is the remote to push to when nothing says which: the one the
@@ -182,9 +202,11 @@ func (s *Snapshot) PushRemote(upstream string) string {
 	return ""
 }
 
-// Fetch fetches every remote.
+// Fetch fetches every remote, taking out the remote branches deleted there:
+// a local branch that tracked one is gone then. Tags stay: one made here
+// only would go too.
 func (r *Repo) Fetch() error {
-	_, err := r.Run("fetch", "--all")
+	_, err := r.Run("fetch", "--all", "--prune")
 	return err
 }
 
@@ -195,10 +217,10 @@ func (r *Repo) Pull() error {
 	return r.conflicted(err)
 }
 
-// PullAll is git pull --all: every remote fetched, then the current branch
-// pulled from its upstream.
+// PullAll is git pull --all: every remote fetched as Fetch does, then the
+// current branch pulled from its upstream.
 func (r *Repo) PullAll() error {
-	_, err := r.Run("pull", "--all", "--no-edit")
+	_, err := r.Run("pull", "--all", "--prune", "--no-edit")
 	return r.conflicted(err)
 }
 

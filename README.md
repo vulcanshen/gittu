@@ -163,7 +163,7 @@ panel's `Space` menu has them as Wider, Narrower, Taller and Shorter, the global
 
 | Where | `Enter` | In the `Space` menu |
 |---|---|---|
-| `[2]` BRANCHES: a branch | Its commit in `[3]` | `[c]`heck out, `[M]erge` into the current branch, Re`[b]`ase the current branch onto it, `[r]`ename, `[x]` Delete, Push |
+| `[2]` BRANCHES: a branch | Its commit in `[3]` | `[c]`heck out, `[M]erge` into the current branch, Re`[b]`ase the current branch onto it, `[r]`ename, `[x]` Delete, `[p]`ull, `[P]`ush |
 | `[2]` REMOTES: a remote branch | Its commit in `[3]`; with no local branch for it, checks it out as one first | `[c]`heck out as a local branch tracking it, `[M]erge`, Re`[b]`ase, `[x]` Delete it on the remote |
 | `[2]` TAGS: a tag | Its commit in `[3]` | `[c]`heck out (HEAD detached), `[x]` Delete, Push |
 | `[2]` STASHES: a stash | Its files, as a commit's | `[a]`pply, P`[o]`p, `[x]` Drop |
@@ -177,6 +177,11 @@ branch or tag under `[2]`'s cursor, and follows it as you move; ALL keeps main's
 branches are hidden at first, but for those a local branch tracks or shares a name with: Show remote branches in
 `[3]`'s `Space` menu draws them all. `z` on `[3]` puts it on the whole screen, and `z` again puts it back. A branch whose
 upstream was deleted on the remote says `upstream gone`.
+
+`p` and `P` on a branch pull and push that branch without checking it out. Pull only moves it forward to its
+upstream: a branch with commits of its own is checked out first, to merge or rebase. Push sends it to its upstream,
+or, with none, asks to push it to the remote and track it there. On the current branch they are the global Pull and
+Push.
 
 `[4]` DESCRIPTION is the whole message of the commit under `[3]`'s cursor (`z` there puts it on the whole screen), and `[5]` FILES beside it lists the files it
 changed against the commit before it; both change as you move: `+` added, `-` deleted, `~` changed (a rename is `~ old → new`). `Enter` on a commit takes you there, and `Enter`
@@ -209,10 +214,10 @@ newest first (for a rename not committed yet, the old name's); `Enter` on one op
 
 In every `Space` menu, `Global operation` lists what works on the whole repository: `[c]`ommit, Amend, `[p]`ull, Pull all (every remote
 fetched, then the current branch pulled), `[P]`ush,
-`[f]`etch, `[b]`ranch at HEAD, `[M]`erge a branch, `[t]`ag HEAD, `[S]`tash, Discard all, `[R]`efresh, and while a merge,
+`[f]`etch (every remote, taking out the remote branches deleted there; tags stay), `[b]`ranch at HEAD, `[M]`erge a branch, `[t]`ag HEAD, `[S]`tash, Discard all, `[R]`efresh, and while a merge,
 rebase, cherry-pick or revert is under way, `[A]`bort it or Continue. Their keys work on the panels too, where a panel
 does not use the same key for its own: on `[2]` and `[3]`, `c` checks out, and Commit is in the global operations; on
-`[2]`, `b` rebases, and Branch is in the global operations; on `[1]`, `t` and `b` are for a conflict's blocks, and do nothing on the files. `[=]` Default layout is there
+`[2]`, `b` rebases, and Branch is in the global operations, and on a branch `p` and `P` are that branch's; on `[1]`, `t` and `b` are for a conflict's blocks, and do nothing on the files. `[=]` Default layout is there
 too, every line between the panels back where it was.
 
 gittu reads the repository again every 3 seconds, so what you change outside it shows, and the App Log (`!`) says

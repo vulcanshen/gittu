@@ -124,15 +124,34 @@ func (h *historyScreen) branchActions() []terminu.Action {
 				return &terminu.Ask{Title: "Delete", Subject: name(), Question: "Delete " + name() + "?", Verb: "delete"}
 			},
 			Do: func() tea.Cmd { return h.deleteBranch(name()) }},
-		{Label: "Push", Desc: "this branch to its remote", Scope: item,
+		// Pull and Push work on the branch under the cursor, not checked out
+		// (the user); on the current one they are the global ones, the
+		// panel's keys first (tdp M4).
+		{Key: "p", Label: "Pull", Desc: "this branch from its upstream", Scope: item,
 			Hidden: h.is(kindBranch), Disabled: func() bool {
-				b, _ := h.branch()
+				b, ok := h.branch()
+				if !ok || b.Current {
+					return g.pullOff()
+				}
+				return off() || b.Upstream == "" || b.Gone // nothing to pull from (tdp M6)
+			}, Do: func() tea.Cmd {
+				if b, _ := h.branch(); !b.Current {
+					return h.pullBranch(b)
+				}
+				return g.pull()
+			}},
+		{Key: "P", Label: "Push", Desc: "this branch to its upstream", Scope: item,
+			Hidden: h.is(kindBranch), Disabled: func() bool {
+				b, ok := h.branch()
+				if !ok || b.Current {
+					return g.pushOff()
+				}
 				return off() || g.snap == nil || g.snap.PushRemote(b.Upstream) == "" // no remote (tdp M6)
 			}, Do: func() tea.Cmd {
-				b, _ := h.branch()
-				remote := g.snap.PushRemote(b.Upstream)
-				return g.run("Pushing…", "Push", func() error { return g.repo.PushBranch(remote, b.Name) },
-					func() tea.Cmd { return g.a.Toast(terminu.Success, "Pushed "+b.Name+" to "+remote) })
+				if b, _ := h.branch(); !b.Current {
+					return h.pushBranch(b)
+				}
+				return g.push()
 			}},
 		// A remote branch.
 		{Key: "c", Label: "Check out", Desc: "as a local branch tracking it", Scope: item,
@@ -304,6 +323,35 @@ func (h *historyScreen) rename(old string) tea.Cmd {
 					return g.a.Toast(terminu.Success, "Renamed "+old+" to "+n)
 				})
 		}})
+}
+
+// pullBranch brings a branch that is not checked out up to its upstream, only
+// forward (git fetch <remote> <ref>:<branch>). One with commits of its own is
+// told to be checked out to merge or rebase: git's line does not say why.
+func (h *historyScreen) pullBranch(b git.Branch) tea.Cmd {
+	g := h.g
+	return g.runWith(doneMsg{title: "Pull",
+		ok: func() tea.Cmd { return g.a.Toast(terminu.Success, "Pulled "+b.Name+" from "+b.Upstream) },
+		failed: func(err error) tea.Cmd {
+			if !git.NonFastForward(err) {
+				return g.fail("Pull", b.Name, err)
+			}
+			cmd := g.a.ErrorAbout("Pull failed", b.Name, b.Name+" and "+b.Upstream+" have both moved on: it can't be fast-forwarded.",
+				"Check out "+b.Name+" to merge or rebase it.")
+			g.logAll(gitLines(err))
+			return cmd
+		}}, "Pulling…", func() error { return g.repo.PullBranch(b) })
+}
+
+// pushBranch pushes a branch that is not checked out to its upstream; one
+// with none asks first, as Push does for the current one.
+func (h *historyScreen) pushBranch(b git.Branch) tea.Cmd {
+	g := h.g
+	if b.Upstream == "" || b.UpstreamRemote == "" {
+		return g.pushAndTrack(b.Name)
+	}
+	return g.run("Pushing…", "Push", func() error { return g.repo.PushBranch(b) },
+		func() tea.Cmd { return g.a.Toast(terminu.Success, "Pushed "+b.Name+" to "+b.Upstream) })
 }
 
 // deleteBranch deletes a branch; one not merged asks again, as deleting it
@@ -599,15 +647,9 @@ func (g *gittu) globalActions() []terminu.Action {
 					Warn:    []int{1}}
 			},
 			Do: g.amend},
-		{Key: "p", Label: "Pull", Desc: "the current branch from its upstream", Disabled: func() bool {
-			return off() || g.snap == nil || g.snap.Head == "" || g.snap.Upstream == "" || g.upstreamGone() // nothing to pull from (tdp M6)
-		}, Do: g.pull},
-		{Label: "Pull all", Desc: "fetch every remote, then pull the current branch", Disabled: func() bool {
-			return off() || g.snap == nil || g.snap.Head == "" || g.snap.Upstream == "" || g.upstreamGone() // as Pull (tdp M6)
-		}, Do: g.pullAll},
-		{Key: "P", Label: "Push", Desc: "the current branch to its upstream", Disabled: func() bool {
-			return off() || g.snap == nil || g.snap.Head == "" || g.snap.HeadSHA == "" || g.snap.PushRemote(g.snap.Upstream) == "" // nothing to push, or nowhere (tdp M6)
-		}, Do: g.push},
+		{Key: "p", Label: "Pull", Desc: "the current branch from its upstream", Disabled: g.pullOff, Do: g.pull},
+		{Label: "Pull all", Desc: "fetch every remote, then pull the current branch", Disabled: g.pullOff, Do: g.pullAll}, // as Pull (tdp M6)
+		{Key: "P", Label: "Push", Desc: "the current branch to its upstream", Disabled: g.pushOff, Do: g.push},
 		{Key: "f", Label: "Fetch", Desc: "every remote", Disabled: func() bool {
 			return off() || g.snap == nil || len(g.snap.RemoteNames) == 0 // no remote to fetch from (tdp M6)
 		}, Do: func() tea.Cmd {
@@ -691,15 +733,32 @@ func (g *gittu) upstreamGone() bool {
 	return false
 }
 
+// pullOff reports Pull off: nothing runs, a branch checked out with an
+// upstream still there (tdp M6).
+func (g *gittu) pullOff() bool {
+	return !g.idle() || g.snap == nil || g.snap.Head == "" || g.snap.Upstream == "" || g.upstreamGone()
+}
+
+// pushOff reports Push off: nothing runs, a branch checked out with a commit,
+// and a remote to push it to (tdp M6).
+func (g *gittu) pushOff() bool {
+	return !g.idle() || g.snap == nil || g.snap.Head == "" || g.snap.HeadSHA == "" || g.snap.PushRemote(g.snap.Upstream) == ""
+}
+
 // push pushes the current branch; one with no upstream asks first to push it
 // to the remote and track it there.
-
 func (g *gittu) push() tea.Cmd {
 	branch := g.snap.Head
 	if g.snap.Upstream != "" {
 		return g.run("Pushing…", "Push", func() error { return g.repo.Push("", branch, false) },
 			func() tea.Cmd { return g.a.Toast(terminu.Success, "Pushed "+branch+" to "+g.snap.Upstream) })
 	}
+	return g.pushAndTrack(branch)
+}
+
+// pushAndTrack asks to push a branch with no upstream to the remote and
+// track it there (git push -u).
+func (g *gittu) pushAndTrack(branch string) tea.Cmd {
 	remote := g.snap.PushRemote("")
 	return g.a.Confirm(terminu.Ask{Title: "Push", Subject: branch, Question: "Push " + branch + " to " + remote + " and track it?", Verb: "push",
 		Details: []string{branch + " has no upstream yet: it becomes " + remote + "/" + branch + "."}},

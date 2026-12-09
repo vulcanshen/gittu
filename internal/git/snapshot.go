@@ -45,8 +45,12 @@ type Snapshot struct {
 type Branch struct {
 	Name, SHA string
 	// Upstream is the branch it tracks ("origin/main"), "" for none.
-	Upstream      string
-	Ahead, Behind int
+	Upstream string
+	// UpstreamRemote and UpstreamRef are where the upstream is: the remote
+	// ("origin", "." for a local one) and the branch there
+	// ("refs/heads/main").
+	UpstreamRemote, UpstreamRef string
+	Ahead, Behind               int
 	// Gone reports an upstream set but no longer there.
 	Gone    bool
 	Current bool
@@ -144,20 +148,21 @@ func (r *Repo) Read(remote bool) (*Snapshot, error) {
 }
 
 func (r *Repo) readRefs(s *Snapshot) error {
-	out, err := r.Run("for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(upstream:short)%00%(upstream:track,nobracket)%00%(HEAD)",
+	out, err := r.Run("for-each-ref", "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(upstream:short)%00%(upstream:track,nobracket)%00%(HEAD)%00%(upstream:remotename)%00%(upstream:remoteref)",
 		"refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
 		return err
 	}
 	for _, line := range Lines(out) {
 		f := strings.Split(line, "\x00")
-		if len(f) < 6 {
+		if len(f) < 8 {
 			continue
 		}
 		ref, sha, peeled, up, track, head := f[0], f[1], f[2], f[3], f[4], f[5]
 		switch {
 		case strings.HasPrefix(ref, "refs/heads/"):
-			b := Branch{Name: strings.TrimPrefix(ref, "refs/heads/"), SHA: sha, Upstream: up, Current: head == "*"}
+			b := Branch{Name: strings.TrimPrefix(ref, "refs/heads/"), SHA: sha, Upstream: up, Current: head == "*",
+				UpstreamRemote: f[6], UpstreamRef: f[7]}
 			b.Ahead, b.Behind, b.Gone = parseTrack(track)
 			s.Branches = append(s.Branches, b)
 			if b.Current {
