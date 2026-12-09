@@ -355,6 +355,7 @@ tasks:
       - "更新（tdp E1）：用 Scoop 裝的，gittu update 印出 scoop update gittu（terminu-go 的 SelfUpdate 做）"
       - "發版（harness project.2、project.7）：goreleaser 打開標著 Windows 的幾行（windows amd64、arm64，zip；scoop bucket vulcanshen/scoop-bucket）；release.yml 的測試加 windows-latest（不帶 -race）；install.ps1、uninstall.ps1 照家族 Windows 版 app 的寫法（怎麼寫 app 可以自行決定）；README 的需求、安裝、限制加上 Windows（tdp E7）"
       - "驗收：terminu-go 的測試畫面跑得了的照樣寫測試；console、Windows 的終端機、安裝與更新要在使用者的 Windows VM 上走一遍（work.yaml 的 user 作保）"
+      - {note: "release.yml 的 go test 沒帶 -timeout，用 Go 預設的 10m：gittu 的 internal/ui 在 macOS 平常 382–452s、Windows 354–385s，v0.3.0-beta.1 在 macOS runner 慢的時候超過 600s 被中斷（run 48259161422），release 被 skip。範本只准加 windows-latest（harness project.2），gittu 不自己改；暫時重跑失敗的 job", issue: "送給 harness session（2026-12-09，release.yml 的測試上限）；harness 回覆照 A 改範本：兩個 go test 都加 -timeout 30m（job 的 timeout-minutes 預設 360 分鐘，不用加），terminu 看過後發 harness v1.3.10；gittu 下一次發版時照 check 重新複製 release.yml"}
   - id: 25
     spec: 68
     request: GitHub 的 social preview（使用者 2026-11-24：「我發現我們少做了 social preview」）
