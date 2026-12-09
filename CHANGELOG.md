@@ -2,7 +2,7 @@
 
 Each release names the version of terminu design (tdp) it follows.
 
-## Unreleased
+## v0.3.0-beta.1 — tdp v1.3.9
 
 - `p` and `P` on a branch in `[2]` pull and push that branch without checking it out. Pull only moves it forward to its
   upstream; when both it and its upstream have commits the other lacks, it is to be checked out to merge or rebase.
