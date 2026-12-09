@@ -1214,6 +1214,27 @@ func TestPullBranch(t *testing.T) {
 	}
 }
 
+// TestPullBranchAhead: a branch only ahead of its upstream has nothing to
+// pull: done as git pull's Already up to date, not an error, the branch left
+// as it is.
+func TestPullBranchAhead(t *testing.T) {
+	r := gittest.Sample(t)
+	r.Git("push", "-q", "-u", "origin", "topic")
+	r.Git("checkout", "-q", "topic")
+	mine := r.Commit("mine.txt", "mine\n", "Mine on topic")
+	r.Git("checkout", "-q", "main")
+	g, d := start(t, r, 100, 32)
+	has(t, d, "topic ↑1")
+	selectBranch(d, g, kindBranch+"topic")
+	d.Press("p")
+	done(t, g, d)
+	has(t, d, "Pulled topic from origin/topic", "topic ↑1")
+	hasNot(t, d, "PULL FAILED")
+	if got := strings.TrimSpace(r.Git("rev-parse", "topic")); got != mine {
+		t.Errorf("topic moved to %s", got)
+	}
+}
+
 // TestPullBranchDiverged: a branch with commits its upstream does not have
 // can't just move forward; the error says to check it out, git's own lines
 // in the App Log (tdp components.5).
@@ -2801,6 +2822,22 @@ func TestSplashIsDocsIcon(t *testing.T) {
 	for _, letter := range []string{"<!-- U -->", "<!-- G -->", "<!-- I -->", "<!-- T -->"} {
 		if !bytes.Contains(icon, []byte(letter)) {
 			t.Errorf("the mark has no %s", letter)
+		}
+	}
+}
+
+// TestREADMEShowsTheIcon is tdp E7-4: both READMEs show docs/icon.svg under
+// the title and above the badges, centred, 128 wide, its alt text gittu icon.
+func TestREADMEShowsTheIcon(t *testing.T) {
+	head := "# gittu\n\n<p align=\"center\"><img src=\"docs/icon.svg\" width=\"128\" alt=\"gittu icon\" /></p>\n\n[![Release]"
+	for _, name := range []string{"README.md", "README-zh_TW.md"} {
+		b, err := os.ReadFile("../../" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b = bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")) // checked out with CRLF on Windows
+		if !bytes.HasPrefix(b, []byte(head)) {
+			t.Errorf("%s does not open with the title, the icon, then the badges:\n%s", name, b[:min(len(b), 200)])
 		}
 	}
 }

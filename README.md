@@ -179,7 +179,7 @@ branches are hidden at first, but for those a local branch tracks or shares a na
 upstream was deleted on the remote says `upstream gone`.
 
 `p` and `P` on a branch pull and push that branch without checking it out. Pull only moves it forward to its
-upstream: a branch with commits of its own is checked out first, to merge or rebase. Push sends it to its upstream,
+upstream: when both have commits the other lacks, check it out to merge or rebase. Push sends it to its upstream,
 or, with none, asks to push it to the remote and track it there. On the current branch they are the global Pull and
 Push.
 

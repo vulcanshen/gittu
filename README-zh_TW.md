@@ -160,8 +160,8 @@ operation 裡是 Default layout。
 CURRENT（打開時在這裡）把 `[2]` cursor 所在的分支、遠端分支或 tag 那條固定在最左邊，`[2]` 移動時跟著換；ALL 把 main（或 master）
 那條固定在最左邊。遠端分支一開始只畫本地分支追蹤的或同名的那些，在 `[3]` 的 `Space` 選單選 Show remote branches 才全部畫出來。在 `[3]` 上按 `z` 放大到整個畫面，再按一次還原。upstream 在遠端被刪掉的分支，後面寫 `upstream gone`。
 
-在分支上按 `p`、`P`，不用切換過去就能 pull、push 那個分支。Pull 只會把它往前帶到 upstream 的位置；分支上有 upstream 沒有的
-commit 時，要先切過去再 merge 或 rebase。Push 推到它的 upstream，還沒有 upstream 時先問要不要推到 remote 並追蹤。在目前的分支上按，
+在分支上按 `p`、`P`，不用切換過去就能 pull、push 那個分支。Pull 只會把它往前帶到 upstream 的位置；兩邊都有對方沒有的 commit 時，要先切過去再 merge 或 rebase。
+Push 推到它的 upstream，還沒有 upstream 時先問要不要推到 remote 並追蹤。在目前的分支上按，
 就是 global 的 Pull、Push。
 
 `[4]` DESCRIPTION 是 `[3]` cursor 那個 commit 完整的訊息（在那裡按 `z` 放大到整個畫面），旁邊的 `[5]` FILES 列出它對上一個 commit 改了的檔案，cursor 一動兩個都跟著換：`+` 新增、`-` 刪除、`~` 修改（改名是

@@ -5,8 +5,8 @@ Each release names the version of terminu design (tdp) it follows.
 ## Unreleased
 
 - `p` and `P` on a branch in `[2]` pull and push that branch without checking it out. Pull only moves it forward to its
-  upstream; a branch with commits of its own is to be checked out to merge or rebase. On the current branch they are
-  the global Pull and Push
+  upstream; when both it and its upstream have commits the other lacks, it is to be checked out to merge or rebase.
+  On the current branch they are the global Pull and Push
 - Fetch and Pull all take out the remote branches deleted on the remote, so a local branch that tracked one says
   `upstream gone`; they used to stay, and the remote and local branches did not match. Tags stay as they are
 - Push on a branch goes to its upstream even when the name there is another, and with no upstream it asks to push and

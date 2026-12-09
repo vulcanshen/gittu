@@ -162,9 +162,16 @@ func (r *Repo) PushBranch(b Branch) error {
 
 // PullBranch brings a local branch that is not checked out up to its
 // upstream, fetching it: only forward, the working tree untouched. A branch
-// with commits its upstream does not have fails with NonFastForward.
+// that is only ahead has nothing to pull, as git pull says Already up to
+// date; one with commits of its own while its upstream has others fails with
+// NonFastForward.
 func (r *Repo) PullBranch(b Branch) error {
 	_, err := r.Run("fetch", b.UpstreamRemote, b.UpstreamRef+":refs/heads/"+b.Name)
+	// git refuses to move a branch back too; the fetch has brought the
+	// upstream's remote branch up to date all the same
+	if NonFastForward(err) && r.ok("merge-base", "--is-ancestor", b.Name+"@{upstream}", "refs/heads/"+b.Name) {
+		return nil
+	}
 	return err
 }
 

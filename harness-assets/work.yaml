@@ -123,7 +123,7 @@ tasks:
       檢查 git check-ref-format --branch 與同名分支，錯誤列 Not a valid branch name／There is a branch <名> already；git branch -m）、[x] Delete（confirm「Delete <分支>?」；git branch -d，
       沒合併時再開 confirm「Delete <分支> anyway?」，內容 <分支> is not merged: … are lost.（Peach），Enter 用 git branch -D）、[p]ull 與 [P]ush（作用在 cursor 那個分支，不用切換；cursor 在目前的分支時就是 global 的 Pull、Push（task 10），停用的條件也一樣）；
       別的分支的 [p]ull：git fetch <remote> <ref>:refs/heads/<分支>（git.Branch 的 UpstreamRemote、UpstreamRef，for-each-ref 的 %(upstream:remotename)、%(upstream:remoteref)；Repo.PullBranch），只 fast-forward；
-      Pulling…，Success Pulled <分支> from <upstream>；git 拒絕 non-fast-forward 時 error popup PULL FAILED: <分支>，內容 <分支> and <upstream> have both moved on: it can't be fast-forwarded. / Check out <分支> to merge or rebase it.，git 的全文記 App Log；其他失敗照 PULL FAILED 寫 git 說原因的那一行；
+      Pulling…，Success Pulled <分支> from <upstream>；只是領先時 git 以 non-fast-forward 拒絕，PullBranch 再用 git merge-base --is-ancestor <分支>@{upstream} refs/heads/<分支> 查，upstream 已經在分支裡就算成功（沒有東西可拉，fetch 照樣更新了 upstream 的遠端分支）；git 拒絕 non-fast-forward 時 error popup PULL FAILED: <分支>，內容 <分支> and <upstream> have both moved on: it can't be fast-forwarded. / Check out <分支> to merge or rebase it.，git 的全文記 App Log；其他失敗照 PULL FAILED 寫 git 說原因的那一行；
       沒有 upstream、upstream gone 時停用；
       別的分支的 [P]ush：有 upstream（remote 不是 .）時 git push <remote> refs/heads/<分支>:<ref>（Repo.PushBranch），Success Pushed <分支> to <upstream>；
       沒有 upstream 時 confirm「Push <分支> to <remote> and track it?」（內容 <分支> has no upstream yet: it becomes <remote>/<分支>.），Enter 後 git push -u <remote> <分支>，Success Pushed <分支> to <remote>/<分支>；沒有 remote 時停用；
@@ -137,7 +137,7 @@ tasks:
       merge、rebase、apply、pop 停在衝突時（git 失敗而且有 unmerged 的檔）是 Warning toast「<Merge> stopped on conflicts in N files」「Press [1] to resolve them」；
       其他失敗開 error popup <動作> FAILED，內容是git 說原因的那一行（第一個 fatal: 或 error: 開頭的，沒有就第一個不是 hint: 的），git 印的全文一列一筆記進 App Log（Error）（stderr，沒有就 stdout）；做完重新讀 repo（不管成功失敗）；改名、新分支後 cursor 移到新的那一列，移之前那一頁先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180）
       merge、rebase、cherry-pick、revert 做到一半時（State.Op 不是空的），[2] 與 [3] 的 Merge、Rebase、Cherry-pick、Revert 與全域的 Merge 停用（tdp M6：git 不接受）；停在衝突時（Warning toast），下一次讀 repo 後 [1] CHANGES 先清掉篩選（List.ClearFilter；tdp panel.14），cursor 放在第一個衝突的檔
-    test: [TestCheckoutWarnsOfChanges, TestCheckoutBranch, TestMergeBranchConflicts, TestMergeAndRebaseBranch, TestRenameBranch, TestDeleteUnmergedAsksAgain, TestCurrentBranchOperationsOff, TestCheckoutRemoteBranch, TestDeleteRemoteBranch, TestTagOperations, TestStashOperations, TestPushBranch, TestPullBranch, TestPullBranchDiverged, TestBranchKeysOnCurrent, TestDeleteUnmergedBranch, TestMergeStopsOnConflicts, TestNoMergeHalfway]
+    test: [TestCheckoutWarnsOfChanges, TestCheckoutBranch, TestMergeBranchConflicts, TestMergeAndRebaseBranch, TestRenameBranch, TestDeleteUnmergedAsksAgain, TestCurrentBranchOperationsOff, TestCheckoutRemoteBranch, TestDeleteRemoteBranch, TestTagOperations, TestStashOperations, TestPushBranch, TestPullBranch, TestPullBranchAhead, TestPullBranchDiverged, TestBranchKeysOnCurrent, TestDeleteUnmergedBranch, TestMergeStopsOnConflicts, TestNoMergeHalfway]
   - id: 9
     spec: 63
     implementation: |
@@ -230,7 +230,7 @@ tasks:
     implementation: |
       [1] CHANGES 衝突的檔上 Enter（Show — it in [3], to edit it there；hint Enter:show；ToDetails）：focus 到 [3]；[3] 顯示 HEAD 對工作區的檔（帶著標記）
       [3] 顯示衝突檔時 Enter（Edit — it in your editor, to resolve its conflicts；hint Enter:edit；git 在跑時停用）：git var GIT_EDITOR 拿到 editor，tgo App.OpenTerminal(Terminal{Title: Edit, Subject: <路徑>, Ends: true,
-      Command: sh -c '<editor> "$@"' sh <頂層>/<路徑>, Env 清掉外層終端機的名字（TERM_PROGRAM 等，同 sshu）})，App Log Info Editing <路徑>；拿不到 editor 時 error popup EDIT FAILED: <路徑>
+      Command: sh -c '<editor> "$@"' sh <頂層>/<路徑>, Env 清掉外層終端機的名字（TERM_PROGRAM 等，同 sshu）；不設 Interactive：app 開一個程式做一件事的 PTY（tdp terminal.4），沒有捲回去與選取模式，PgUp 等按鍵全部給 editor（tgo v1.3.9 起），Esc 照 K10 也給 editor，editor 結束 popup 就關（Ends）})，App Log Info Editing <路徑>；拿不到 editor 時 error popup EDIT FAILED: <路徑>
       Windows 上（onWindows）Command 由 task 24 的 statusScreen.editor 決定，不用 sh -c
       editor 結束（OnExit）：在背景重新讀 repo；讀那個檔找 <<<<<<< ／ >>>>>>> 標記的行（7 個字、後面接空白或行尾）：有 → Warning「<路徑> still has conflicts on lines <範圍>」（一塊從 <<<<<<< 到 >>>>>>> 寫成 2–6，只剩一行標記的寫那一行，例 line 3；最多 8 個，其他寫 and <N> more）；
       沒有 → Info「<路徑> has no conflicts left: press [r] to mark it resolved」；讀不到 → Error「Can't read <路徑>: <原因>」；editor 結束得不好時 App Log 記 Warning The editor of <路徑> ended with <原因>，照樣檢查
@@ -271,7 +271,8 @@ tasks:
     implementation: |
       docs/icon.svg：使用者用 kamonu 做的（~/.kamonu/data/svg/gittu.svg）：U 框照家族的（#205090），框裡的金字（#f2b753）照註解的順序 G、I、T、T，最後的 u 是 U 框
       internal/ui/icon.svg 是它的副本（go:embed），terminu.NewSplash(icon, "gittu", version.Display(), "A git client for the terminal")；V 打開由 tgo 做
-    test: [TestSplashIsDocsIcon, TestSplashOpens]
+      README.md、README-zh_TW.md 開頭：# gittu、空一行、<p align="center"><img src="docs/icon.svg" width="128" alt="gittu icon" /></p>、空一行、badge（tdp E7-4）
+    test: [TestSplashIsDocsIcon, TestSplashOpens, TestREADMEShowsTheIcon]
   - id: 17
     spec: 69
     implementation: |
