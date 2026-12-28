@@ -299,12 +299,14 @@ func firstLine(s string) string {
 }
 
 // branchRows are [1]'s rows: the branches, the remote branches, the tags and
-// the stashes, each kind its tab's (the start of the ID).
+// the stashes, each kind its tab's (the start of the ID). Each row's Rev is
+// the commit it points to, a stash's its own: a pull or a commit moving it,
+// the cursor still on it, the graph follows it (tdp panel.13, panel-201).
 func branchRows(s *git.Snapshot) []terminu.Row {
 	var rows []terminu.Row
 	quiet := terminu.Fg(terminu.Overlay0)
 	for _, b := range s.Branches {
-		r := terminu.Row{ID: kindBranch + b.Name, Cells: []string{b.Name}}
+		r := terminu.Row{ID: kindBranch + b.Name, Rev: b.SHA, Cells: []string{b.Name}}
 		if t := track(b.Ahead, b.Behind, b.Gone); t != "" {
 			st := quiet
 			if b.Gone {
@@ -320,13 +322,13 @@ func branchRows(s *git.Snapshot) []terminu.Row {
 		rows = append(rows, r)
 	}
 	for _, rb := range s.Remotes {
-		rows = append(rows, terminu.Row{ID: kindRemote + rb.Name, Cells: []string{rb.Name}})
+		rows = append(rows, terminu.Row{ID: kindRemote + rb.Name, Rev: rb.SHA, Cells: []string{rb.Name}})
 	}
 	for _, t := range s.Tags {
-		rows = append(rows, terminu.Row{ID: kindTag + t.Name, Cells: []string{t.Name}})
+		rows = append(rows, terminu.Row{ID: kindTag + t.Name, Rev: t.SHA, Cells: []string{t.Name}})
 	}
 	for _, st := range s.Stashes {
-		rows = append(rows, terminu.Row{ID: kindStash + st.Ref, Cells: []string{st.Ref + ": " + st.Message}})
+		rows = append(rows, terminu.Row{ID: kindStash + st.Ref, Rev: st.SHA, Cells: []string{st.Ref + ": " + st.Message}})
 	}
 	return rows
 }

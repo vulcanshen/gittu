@@ -42,6 +42,7 @@ tasks:
       打開時 cursor 停在目前的分支上
       cursor 移到分支、遠端分支、tag 上時先記下那一列，[3] 在 Current 分頁就照 task 5 用它重排分支圖；
       cursor 移到分支、遠端分支、tag、stash 上（每一頁的 tgo List.OnMove；換分頁時是換到的那一頁的 cursor）：它指的 commit 在分支圖裡時，[3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），再移 cursor 過去（List.Select；不在分支圖裡就什麼都不動，篩選也不清）；focus 留在 [2]
+      重新讀取後 cursor 還在同一列、那一列指的 commit 換了（pull、commit、在 gittu 外面 commit 或 fetch；新的 stash 推上來讓 stash@{0} 換了一個）：跟 cursor 移動一樣，[3] 移到它現在指的 commit，[4]、[5] 跟著（tdp panel.13 的「那一筆變了也跟著換」、panel-201，terminu panel-13-reread 分支，還沒進 tdp 的正式版；tgo v1.3.13-beta.1 的 Row.Rev：每一列的 Rev 是它指的 commit，stash 是它自己的 hash）；指的 commit 沒換就不重跑，使用者在 [3] 移過的 cursor 留著
       分支、有對應本地分支的遠端分支（git.Snapshot.Tracked：有本地分支追蹤它，或同名）、tag 上的 Enter（[Enter] Show — its commit in [3]；hint Enter:show；stash 那一列沒有，它的 Enter 是 task 8 的 Show）：
       [3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），不管篩選有沒有擋住那個 commit；[3] 的 cursor 停在它指的 commit（List.Select，下一格畫面捲到看得到），
       tgo App.Focus 把 focus 移到 [3]；不記 App Log。那個 commit 不在分支圖裡時不移動 focus，Info toast「<名字> is not in the graph's 1000 newest commits」
@@ -50,7 +51,7 @@ tasks:
       repo 沒有任何分支時：空狀態 No branches yet / Press [Space] to see what you can do here；還沒讀到過 repo 就讀失敗時兩個 panel 都是 Can't read <repo>: <說原因的那一行>（Red）/ Press [R] to read it again（tgo Panel.Fail），App Log 記 Error 的同一句與 git 印的全文；
       讀到過之後再失敗（[R]efresh、背景的重讀、操作後的重讀）：舊的內容留著，Error toast「Can't read <repo>: <說原因的那一行>」「Press [R] to read it again」，git 印的全文記進 App Log（背景的重讀（task 19）接連失敗、說原因的那一行跟上一次一樣時不跳也不記，換了一種才再跳、再記；又讀得到時記一筆 INFO The repository can be read again，不跳 toast（tdp v1.2.18 的 note.7、note-105，使用者 2026-11-19 在 tdp session 選 A）；說原因的那一行同 task 8）
       換分頁（OnTab）時先離開進到的 stash 檔案清單（tgo Panel.LeaveDiff），[3] 跟著新分頁 cursor 那一列換，跟移動一樣（2026-11-20 實測發現切回去過的分頁 [3] 不跟）
-    test: [TestBranchTabs, TestBranchTabsEmpty, TestBranchTabsEmptyHints, TestBranchMovesTheGraph, TestBranchesEmpty, TestUpstreamGone, TestEnterShowsTheCommit, TestActionsClearTheFilter, TestEnterChecksOutARemoteBranch, TestFirstReadFails, TestReadTheSample, TestVersionCompare, TestTabFollowsToTheGraph]
+    test: [TestBranchTabs, TestBranchTabsEmpty, TestBranchTabsEmptyHints, TestBranchMovesTheGraph, TestBranchesEmpty, TestUpstreamGone, TestEnterShowsTheCommit, TestActionsClearTheFilter, TestEnterChecksOutARemoteBranch, TestFirstReadFails, TestReadTheSample, TestVersionCompare, TestTabFollowsToTheGraph, TestGraphFollowsTheBranch]
   - id: 4
     spec: 66
     implementation: |

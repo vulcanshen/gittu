@@ -1255,6 +1255,63 @@ func TestPullBranchDiverged(t *testing.T) {
 	has(t, d, "[rejected]")
 }
 
+// TestGraphFollowsTheBranch: the branch under [2]'s cursor moved on, the
+// cursor still on it, [3]'s cursor goes to its new commit and [4] and [5]
+// show it, as when [2]'s cursor moves (tdp panel.13, panel-201): a commit
+// made outside gittu, a pull. Read again with the branch where it was,
+// [3]'s cursor stays where the user put it.
+func TestGraphFollowsTheBranch(t *testing.T) {
+	on := func(t *testing.T, g *gittu, d *tdptest.Driver, sha string) {
+		t.Helper()
+		d.WaitFor(func() bool {
+			cur, _ := g.history.commits.Current()
+			return !g.reading && cur.ID == sha && g.history.filesOf == sha
+		}, 5*time.Second)
+		if cur, _ := g.history.commits.Current(); cur.ID != sha || g.history.filesOf != sha {
+			t.Fatalf("[3]'s cursor on %.7s and [5] on %.7s, not on %.7s:\n%s", cur.ID, g.history.filesOf, sha, strings.Join(d.Screen(), "\n"))
+		}
+	}
+	t.Run("outside", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		head := strings.TrimSpace(r.Git("rev-parse", "main"))
+		on(t, g, d, head)
+		d.Press("Tab", "j") // [3]'s cursor on an older commit
+		older, _ := g.history.commits.Current()
+		on(t, g, d, older.ID)
+		d.Press("R") // main where it was: [3] stays
+		d.WaitFor(func() bool { return d.Has("Read ") }, 5*time.Second)
+		on(t, g, d, older.ID)
+		r.Commit("later.txt", "later\n", "Made outside")
+		d.Press("R")
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+		has(t, d, "Made outside")
+	})
+	t.Run("pull", func(t *testing.T) {
+		r, o := topicBehind(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("j") // [2]: from main to topic
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "topic")))
+		d.Press("p")
+		done(t, g, d)
+		on(t, g, d, strings.TrimSpace(o.Git("rev-parse", "topic")))
+		has(t, d, "More on topic")
+	})
+	t.Run("commit", func(t *testing.T) {
+		r := gittest.Sample(t)
+		r.Write("README.md", "changed\n")
+		r.Git("add", "README.md")
+		g, d := start(t, r, 120, 32)
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+		d.Press("1", "c", "Enter")
+		d.Type("Change the readme")
+		d.Press("Enter", "Tab", "Enter")
+		committed(t, d)
+		d.Press("2")
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+	})
+}
+
 // TestBranchKeysOnCurrent: on the branch checked out, [2]'s p and P are the
 // global Pull and Push, the panel's keys first (tdp M4).
 func TestBranchKeysOnCurrent(t *testing.T) {
