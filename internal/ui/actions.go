@@ -535,7 +535,7 @@ func (h *historyScreen) setAll(all bool) tea.Cmd {
 	g := h.g
 	g.all = all
 	if g.snap != nil {
-		h.show(g.snap)
+		h.show(g.snap, true)
 	}
 	return nil
 }

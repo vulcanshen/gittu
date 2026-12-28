@@ -9,6 +9,9 @@ Each release names the version of terminu design (tdp) it follows.
   moved
 - After a commit, `[2]` goes to the current branch, and `[3]` names it with its cursor on the new commit; with `[2]`
   left on another branch, `[3]` used to name that branch while its cursor sat on the new commit
+- A filter half typed in `[3]`, `[4]` or `[5]` stays when a change made outside gittu moves that panel on: the typing
+  row, the text and the focus stay, and the filter applies to the new list; `[3]` follows the branch only to a commit
+  its filter shows. The filter used to be cleared, and the next key landed on the list
 
 ## v0.3.0 — tdp v1.3.9
 

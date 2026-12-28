@@ -30,7 +30,11 @@ type historyScreen struct {
 	width int
 	// line is the [2] row the Current tab follows (its ID), "" for HEAD.
 	line string
-	g    *gittu
+	// followed is the [2] row branchMoved last ran for: the same row again
+	// is what it points to moved on in a read of the repository (Row.Rev),
+	// not a move of the cursor.
+	followed string
+	g        *gittu
 
 	branchP *terminu.Panel
 	// tabs are [1]'s lists, one a tab: the branches, the remote branches, the
@@ -112,7 +116,7 @@ func newHistoryScreen(g *gittu) *historyScreen {
 		Filterable: true,
 		EmptyFact:  "No commits yet",
 		EmptyHint:  "Press [1] to see the files to commit",
-		OnMove:     func(terminu.Row) tea.Cmd { h.showFiles(); return nil },
+		OnMove:     func(terminu.Row) tea.Cmd { h.showFiles(true); return nil },
 	}
 	// Under [2], [3] its message on the left and [4] its files on the
 	// right (the user), both following its cursor (tdp panel.13).
@@ -203,8 +207,9 @@ func (h *historyScreen) onBranch(name string) {
 	h.tabs[0].Select(kindBranch + name)
 }
 
-// show puts a read of the repository on the screen.
-func (h *historyScreen) show(s *git.Snapshot) {
+// show puts a read of the repository on the screen; clear as showFiles's,
+// false for a read (tdp panel-202).
+func (h *historyScreen) show(s *git.Snapshot, clear bool) {
 	h.branchP.Fail, h.histP.Fail = nil, nil
 	h.emptyHints(s)
 	first := h.tabs[0].Empty()
@@ -224,7 +229,7 @@ func (h *historyScreen) show(s *git.Snapshot) {
 	}
 	h.commits.SetRows(h.commitRows(s))
 	h.commits.Location = h.scope()
-	h.showFiles()
+	h.showFiles(clear)
 }
 
 // emptyHints name in the empty tabs a key that works now (tdp screen.8):
@@ -456,12 +461,19 @@ func (h *historyScreen) branchMoved(r terminu.Row) tea.Cmd {
 			h.commits.Location = h.scope()
 		}
 	}
-	if sha := h.shaOf(r.ID); h.inGraph(sha) {
-		// TODO(tdp): a background read moving the branch on (panel.13) clears
-		// the filter being typed too, the focus dropping to the list (K3);
-		// sent to the tdp session 2026-12-28.
+	again := r.ID == h.followed
+	h.followed = r.ID
+	switch sha := h.shaOf(r.ID); {
+	case !h.inGraph(sha):
+	case !again:
 		h.commits.ClearFilter() // it puts [2]'s cursor on that commit (tdp panel.14)
 		h.commits.Select(sha)
+	case h.commits.Select(sha):
+		// Moved on in a read: [3]'s and [5]'s filters stay, the typing row
+		// and the focus with them; [3]'s cursor goes only where its filter
+		// shows (tdp panel.14, panel-202). [5] follows here, so that its
+		// OnMove finds it done and clears nothing.
+		h.showFiles(false)
 	}
 	return nil
 }
@@ -637,12 +649,16 @@ func (h *historyScreen) commitItems(from, to, fromName, toName string) ([]termin
 // against the empty tree: each
 // its mark in its colour, then its path (tdp panel.13, note.8, panel.9). Its
 // location row is <parent> ↔ <commit>. Read once a commit; a read that
-// failed is tried again on the next read of the repository.
-func (h *historyScreen) showFiles() {
+// failed is tried again on the next read of the repository. clear takes
+// [5]'s filter away first, when the user moved [3]'s cursor (tdp panel.14);
+// a read of the repository moving it keeps the filter (panel-202).
+func (h *historyScreen) showFiles(clear bool) {
 	c, ok := h.current()
 	if !ok {
 		h.files.EmptyFact, h.files.EmptyHint = "No commits yet", "Press [1] to see the files to commit"
-		h.files.ClearFilter()
+		if clear {
+			h.files.ClearFilter()
+		}
 		h.files.SetRows(nil)
 		h.files.Location, h.items, h.filesOf, h.filesP.Fail = "", nil, "", nil
 		h.message, h.descP.Fail = "", nil
@@ -652,9 +668,9 @@ func (h *historyScreen) showFiles() {
 	if c.SHA == h.filesOf {
 		return
 	}
-	// TODO(tdp): as in branchMoved, when a background read moved [2]'s
-	// cursor here; sent to the tdp session 2026-12-28.
-	h.files.ClearFilter() // another commit's files in it (tdp panel.14)
+	if clear {
+		h.files.ClearFilter() // another commit's files in it (tdp panel.14)
+	}
 	if msg, err := h.g.repo.Message(c.SHA); err != nil {
 		h.descP.Fail = &terminu.Failure{Fact: "Can't read the message of " + git.Short(c.SHA) + ": " + reason(gitLines(err)), Hint: "Press [R] to read it again"}
 		h.message = ""

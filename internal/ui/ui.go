@@ -278,7 +278,7 @@ func (g *gittu) show(snap *git.Snapshot, err error) {
 	}
 	g.readErr = ""
 	g.snap = snap
-	g.history.show(snap)
+	g.history.show(snap, false)
 	g.status.show(snap)
 }
 

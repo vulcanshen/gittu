@@ -62,11 +62,12 @@ type statusScreen struct {
 	failed, failedWas string
 
 	// logP is [4] HISTORY, the commits that changed the file under [1]'s
-	// cursor (filelog.go); logOf is the path and HEAD it was read for, its
-	// commits by row ID.
+	// cursor (filelog.go); logOf is the path and HEAD it was read for,
+	// logFile the path alone, its commits by row ID.
 	logP    *terminu.Panel
 	logList *terminu.List
 	logOf   string
+	logFile string
 	logged  map[string]git.FileCommit
 }
 

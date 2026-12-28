@@ -3023,6 +3023,80 @@ func TestFollowersClearTheirFilter(t *testing.T) {
 	}
 }
 
+// TestReadsKeepTheFilter is tdp panel.14 (panel-202): a read of the
+// repository moving what a panel follows keeps its filter, half a word
+// typed: the typing row, the text and the focus stay, the filter on the new
+// list, and the next key goes on typing. [3] follows the branch only to a
+// commit its filter shows (the user, 2026-12-28, from gittu).
+func TestReadsKeepTheFilter(t *testing.T) {
+	read := func(t *testing.T, g *gittu, d *tdptest.Driver, done func() bool) {
+		t.Helper()
+		d.Advance(refreshEvery + time.Second)
+		d.WaitFor(func() bool { return !g.reading && done() }, 5*time.Second)
+	}
+	still := func(t *testing.T, g *gittu, d *tdptest.Driver, p *terminu.Panel, l *terminu.List, typed string) {
+		t.Helper()
+		if !l.Typing() || g.a.Screen().Focused() != p {
+			t.Fatalf("the typing row or the focus gone:\n%s", strings.Join(d.Screen(), "\n"))
+		}
+		has(t, d, "\uf105 "+typed)
+	}
+	t.Run("graph", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("3", "/")
+		d.Type("Polis")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool { return g.history.filesOf == sha })
+		still(t, g, d, g.history.histP, g.history.commits, "Polis")
+		if cur, _ := g.history.commits.Current(); cur.ID != sha {
+			t.Errorf("[3]'s cursor on %.7s, not on the new commit", cur.ID)
+		}
+		d.Type("h")
+		still(t, g, d, g.history.histP, g.history.commits, "Polish")
+		has(t, d, "Polish the widgets")
+	})
+	t.Run("graph hides it", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		grow := strings.TrimSpace(r.Git("rev-parse", "feature"))
+		d.Press("3", "/")
+		d.Type("Grow th")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool {
+			return slices.ContainsFunc(g.history.commits.Rows(), func(r terminu.Row) bool { return r.ID == sha })
+		})
+		still(t, g, d, g.history.histP, g.history.commits, "Grow th")
+		if cur, _ := g.history.commits.Current(); cur.ID != grow {
+			t.Errorf("[3]'s cursor on %.7s, not on Grow the feature, the one its filter shows", cur.ID)
+		}
+	})
+	t.Run("files", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("5", "/")
+		d.Type("wid")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool { return g.history.filesOf == sha })
+		still(t, g, d, g.history.filesP, g.history.files, "wid")
+		has(t, d, "widgets.txt")
+	})
+	t.Run("file history", func(t *testing.T) {
+		r := gittest.Sample(t)
+		r.Write("README.md", "changed\n")
+		g, d := start(t, r, 120, 32)
+		d.Press("1", "4", "/") // [1] on README.md, [4] its history
+		d.Type("Say ev")
+		head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
+		r.Write("widgets.txt", "w\n")
+		r.Git("add", "widgets.txt")
+		r.Git("commit", "-q", "-m", "Polish the widgets")
+		read(t, g, d, func() bool { return g.status.logOf != "" && !strings.HasSuffix(g.status.logOf, "@"+head) })
+		still(t, g, d, g.status.logP, g.status.logList, "Say ev")
+		has(t, d, "Say even more")
+	})
+}
+
 // TestFilesLocationFitsAt60: at 60 columns [4] still has room for the two
 // short hashes of its location row (the user).
 func TestFilesLocationFitsAt60(t *testing.T) {

@@ -30,7 +30,7 @@ tasks:
       不是 repo、路徑不在：不開畫面，stderr 印 gittu: <路徑> is not in a git repository（或系統的原因），結束碼 1；PATH 上沒有 git：gittu: git not found in PATH，結束碼 1
     test: [TestVersionAndHelp, TestNotARepository, TestNoGit, TestBadArguments, TestOpenFindsTheTop]
   - id: 3
-    spec: 74
+    spec: 75
     implementation: |
       [2] 有四個分頁（tgo Panel.Tabs：label Branches、Tabs Remotes、Tags、Stashes；OnTab 把 Body 換成那一頁的 List），h|l 切換（tgo 做，下框 hint 寫 h|l:tab）；
       每一頁是自己的 tgo List：單欄、沒有表頭，Filterable（/ 篩選，panel operation [/] Filter 篩目前那一頁）；BRANCHES 那一頁有 Flags（標記欄放旗標）
@@ -43,6 +43,7 @@ tasks:
       cursor 移到分支、遠端分支、tag 上時先記下那一列，[3] 在 Current 分頁就照 task 5 用它重排分支圖；
       cursor 移到分支、遠端分支、tag、stash 上（每一頁的 tgo List.OnMove；換分頁時是換到的那一頁的 cursor）：它指的 commit 在分支圖裡時，[3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），再移 cursor 過去（List.Select；不在分支圖裡就什麼都不動，篩選也不清）；focus 留在 [2]
       重新讀取後 cursor 還在同一列、那一列指的 commit 換了（pull、commit、在 gittu 外面 commit 或 fetch；新的 stash 推上來讓 stash@{0} 換了一個）：跟 cursor 移動一樣，[3] 移到它現在指的 commit，[4]、[5] 跟著（tdp panel.13 的「那一筆變了也跟著換」、panel-201，tdp v1.3.10；tgo v1.3.13（v1.3.13-beta.1 起）的 Row.Rev：每一列的 Rev 是它指的 commit，stash 是它自己的 hash）；指的 commit 沒換就不重跑，使用者在 [3] 移過的 cursor 留著
+      這種跟隨（同一列再跑一次 OnMove：historyScreen.followed 記著上次跟的那一列）不清 [3] 的篩選：打字列、打的字、focus 都不動，List.Select 被篩選藏住時 cursor 留在原處；移過去了就直接 showFiles(false)，[5] 的篩選也留著（tdp panel.14 的「背景發生的事不清篩選」、panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；使用者移 [2] 的 cursor、換分頁時照舊先清掉 [3] 的篩選（panel-180）
       分支、有對應本地分支的遠端分支（git.Snapshot.Tracked：有本地分支追蹤它，或同名）、tag 上的 Enter（[Enter] Show — its commit in [3]；hint Enter:show；stash 那一列沒有，它的 Enter 是 task 8 的 Show）：
       [3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），不管篩選有沒有擋住那個 commit；[3] 的 cursor 停在它指的 commit（List.Select，下一格畫面捲到看得到），
       tgo App.Focus 把 focus 移到 [3]；不記 App Log。那個 commit 不在分支圖裡時不移動 focus，Info toast「<名字> is not in the graph's 1000 newest commits」
@@ -51,7 +52,7 @@ tasks:
       repo 沒有任何分支時：空狀態 No branches yet / Press [Space] to see what you can do here；還沒讀到過 repo 就讀失敗時兩個 panel 都是 Can't read <repo>: <說原因的那一行>（Red）/ Press [R] to read it again（tgo Panel.Fail），App Log 記 Error 的同一句與 git 印的全文；
       讀到過之後再失敗（[R]efresh、背景的重讀、操作後的重讀）：舊的內容留著，Error toast「Can't read <repo>: <說原因的那一行>」「Press [R] to read it again」，git 印的全文記進 App Log（背景的重讀（task 19）接連失敗、說原因的那一行跟上一次一樣時不跳也不記，換了一種才再跳、再記；又讀得到時記一筆 INFO The repository can be read again，不跳 toast（tdp v1.2.18 的 note.7、note-105，使用者 2026-11-19 在 tdp session 選 A）；說原因的那一行同 task 8）
       換分頁（OnTab）時先離開進到的 stash 檔案清單（tgo Panel.LeaveDiff），[3] 跟著新分頁 cursor 那一列換，跟移動一樣（2026-11-20 實測發現切回去過的分頁 [3] 不跟）
-    test: [TestBranchTabs, TestBranchTabsEmpty, TestBranchTabsEmptyHints, TestBranchMovesTheGraph, TestBranchesEmpty, TestUpstreamGone, TestEnterShowsTheCommit, TestActionsClearTheFilter, TestEnterChecksOutARemoteBranch, TestFirstReadFails, TestReadTheSample, TestVersionCompare, TestTabFollowsToTheGraph, TestGraphFollowsTheBranch]
+    test: [TestBranchTabs, TestBranchTabsEmpty, TestBranchTabsEmptyHints, TestBranchMovesTheGraph, TestBranchesEmpty, TestUpstreamGone, TestEnterShowsTheCommit, TestActionsClearTheFilter, TestEnterChecksOutARemoteBranch, TestFirstReadFails, TestReadTheSample, TestVersionCompare, TestTabFollowsToTheGraph, TestGraphFollowsTheBranch, TestReadsKeepTheFilter]
   - id: 4
     spec: 66
     implementation: |
@@ -81,13 +82,13 @@ tasks:
       位置列：Current 寫那一列的名字（HEAD 時寫目前的分支，detached 時 HEAD），All 寫 All branches；遠端分支畫出來時接 · with remote branches
     test: [TestAllOrCurrentBranch, TestGraphMainLine, TestTrace]
   - id: 6
-    spec: 57
+    spec: 75
     implementation: |
       [4] DESCRIPTION（在 [3] 下面的左邊，寬度是右邊的 2/5）是 tgo Pager：cursor 那個 commit 的訊息（git log -1 --format=%B <sha>），每一行用 terminu.Wrap 照 [4] 的寬度（框與邊距 4 格以外）折行、terminu.Escape，寬度一變重新折；
       跟 [5] 同時讀、同一個 commit 只讀一次；讀不到時 tgo Panel.Fail：Can't read the message of <短 hash>: <說原因的那一行>（Red）/ Press [R] to read it again，下次讀 repo 再試；沒有 commit 時空狀態 No commits yet / Press [1] to see the files to commit；
       panel operation z Unzoom（task 17）
       [5] FILES（在 [3] 下面的右邊）是 tgo List：一欄路徑（Shrink、Path：太長從前面截），Flags 標記欄，Filterable；label Files
-      [3] 的 List.OnMove（tgo 在每個訊息之後、畫面之前跑；[2] 帶動的 Select、trace 也算）叫 showFiles：cursor 上的 commit 跟上次一樣就不讀；換成另一個 commit 的檔案（沒有 commit 時清空）之前先清掉 [5] 的篩選（List.ClearFilter；tdp panel.14）；
+      [3] 的 List.OnMove（tgo 在每個訊息之後、畫面之前跑；[2] 帶動的 Select、trace 也算）叫 showFiles：cursor 上的 commit 跟上次一樣就不讀；換成另一個 commit 的檔案（沒有 commit 時清空）之前先清掉 [5] 的篩選（List.ClearFilter；tdp panel.14）；重新讀取帶起的（historyScreen.show 與 task 3 的跟隨叫 showFiles(false)）不清，打字列、打的字、focus 都不動（tdp panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；
       位置列 <第一個 parent 的短 hash>（第一個 commit 是 empty）↔ <commit 的短 hash>；
       git diff --name-status -M -z <parent> <commit>（第一個 commit 用 git diff-tree --root），加 --numstat 認出二進位檔，
       每一項 DiffItem{Mark, Name: <路徑>（改名寫 <舊> → <新>）, Anchor: <舊路徑> @ <parent>, Other: <路徑> @ <commit>}；
@@ -102,7 +103,7 @@ tasks:
       git 失敗時 tgo 開 error popup
       [5] 的 panel operation z Unzoom（task 17）
       [5] 的 Esc（tgo Panel.OnEsc）把 focus 送回 [3]（tdp K4：照 [3] 上 Enter 來的路退回）
-    test: [TestCommitDescription, TestCommitFilesAndDiff, TestFirstCommitFiles, TestEscOnFilesBackToTheGraph, TestFollowersClearTheirFilter]
+    test: [TestCommitDescription, TestCommitFilesAndDiff, TestFirstCommitFiles, TestEscOnFilesBackToTheGraph, TestFollowersClearTheirFilter, TestReadsKeepTheFilter]
   - id: 7
     spec: 71
     implementation: |
@@ -167,7 +168,7 @@ tasks:
       在背景重新讀 repo 照 task 19（每 3 秒），換上畫面：cursor 留在同一列（SetRows），focus 不動
     test: [TestFetchPullPush, TestFetchPrunes, TestPushWithNoUpstreamAsks, TestPushFailsWithItsLines, TestNewBranchAndTagAtHead, TestPickMerge, TestStashAndDiscardAll, TestRefreshAndReadingAgain, TestRefreshFailureKeepsContent, TestPushWithoutRemote, TestNoCommitYet]
   - id: 11
-    spec: 66
+    spec: 75
     implementation: |
       [1] CHANGES（task 1 那個畫面的左上，帶頭的 panel）是 tgo List（Marks，task 21；一欄、沒有表頭：<字母> <路徑>，字母用 Row.Styled 上色；路徑由 gittu 照 [1] 的寬度從前面截（寬度 − 9：框、邊距、標記欄、字母與空白、cursor 的箭頭、多留一格），…接在字母後面，Layout 記下 [1] 的寬度（statusScreen.laidOut），變了就重新做每一列；Row.Cells 是完整的 <字母> <路徑>，篩選照它比對；Shrink、Path 留著當保險），位置列 All changes；git status --porcelain=v1 -z 讀出來，三組：
       Conflicts（unmerged：U 在任一邊、AA、DD；旗標 U Red）、Staged（index 有改；旗標是 index 的字母）、Unstaged（working tree 有改，沒追蹤的也在這組，旗標 ? Overlay0）；
@@ -187,13 +188,13 @@ tasks:
       衝突區塊那一層 MINE · <標記> ↔ THEIRS · <標記>（那一塊兩邊的行）；tgo 打開比較（UNIFIED、SPLIT）或兩邊一樣時 Info toast；App Log 記 Info：Compared <左> with <右>
       沒有改動時：[1] 空狀態 Nothing to commit / Press [2] to see the history；[3] No file to show / Press [2] to see the history（[1] 沒有檔可以去）；[4] 也一樣
       [4] HISTORY（filelog.go；[1] 帶頭時在位置 4）：tgo List，欄 HASH、DESCRIPTION（Shrink、MinWidth 12、Fill）、AUTHOR（Shrink、MinWidth 6、Drop 2）、DATE（Drop 1，Overlay0），SpreadFill，Filterable；label HISTORY: <路徑>（Panel.Name）；
-      showDiff 每次都 defer showLog：路徑是進去的衝突檔，不然是 [1] cursor 那一列的檔（還沒 commit 的改名用 Orig）；路徑與 HEAD 都一樣時不再讀；不一樣時先清掉 [4] 的篩選（List.ClearFilter；tdp panel.14）；
+      showDiff 每次都 defer showLog：路徑是進去的衝突檔，不然是 [1] cursor 那一列的檔（還沒 commit 的改名用 Orig）；路徑與 HEAD 都一樣時不再讀；換了檔案時先清掉 [4] 的篩選（List.ClearFilter；tdp panel.14），只有 HEAD 換了（重新讀取讀到的）時篩選留著，打字列、打的字、focus 都不動（statusScreen.logFile；tdp panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；
       git.Repo.FileLog：git log -n 1000 --numstat --format=%x1e%H%x1f%P%x1f%an%x1f%at%x1f%s HEAD -- <路徑>，一個 commit 一筆，numstat 有 - - 開頭的一列時 Binary；
       空狀態：沒有路徑 No file to show / Press [1] to go to the files（沒有改動時 Press [2] to see the history）；還沒有 commit（HeadSHA 空）No commits yet / Press [1] to go to the files；讀到 0 筆 Not in any commit yet / Press [1] to go to the files；
       讀不到時 Panel.Fail Can't read the history of <路徑>: <說原因的那一行> / Press [R] to read it again，下次 showLog 再讀；
       Enter（[Enter] Diff — this commit's change to the file, UNIFIED or SPLIT；hint Enter:diff；沒有 commit 時、Binary 時 Hidden：不能比的那一項沒有 Diff，tdp panel.9、M6）：App.OpenDiff(logP, DiffItem{Anchor: <路徑> @ <第一個 parent 短 hash 或 empty>, Other: <路徑> @ <短 hash>, Text: git show <parent>:<路徑> 與 git show <commit>:<路徑>，沒有 parent 時左邊空}），App Log 記 Info：Compared <左> with <右>；
       [4] 的 panel operation 還有 z Unzoom（task 17）與 tgo List 的 / 篩選
-    test: [TestLongPathKeepsItsLetter, TestFileGroups, TestFileHistory, TestFileLog, TestDiffFollowsCursor, TestDiffDrawnAsUnified, TestDiffNotText, TestDiffNewFile, TestNothingToCommitHints, TestDiffNewFolder, TestDiffComparesVersions, TestFileStatusScreen, TestStatus, TestFollowersClearTheirFilter]
+    test: [TestLongPathKeepsItsLetter, TestFileGroups, TestFileHistory, TestFileLog, TestDiffFollowsCursor, TestDiffDrawnAsUnified, TestDiffNotText, TestDiffNewFile, TestNothingToCommitHints, TestDiffNewFolder, TestDiffComparesVersions, TestFileStatusScreen, TestStatus, TestFollowersClearTheirFilter, TestReadsKeepTheFilter]
   - id: 12
     spec: 63
     implementation: |
