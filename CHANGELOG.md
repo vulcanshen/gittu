@@ -2,6 +2,14 @@
 
 Each release names the version of terminu design (tdp) it follows.
 
+## Unreleased
+
+- When the branch, tag or stash under `[2]`'s cursor moves to another commit (a pull, a commit, or a commit made
+  outside gittu), `[3]` follows it to that commit at once (tdp v1.3.10); it used to stay where it was until the cursor
+  moved
+- After a commit, `[2]` goes to the current branch, and `[3]` names it with its cursor on the new commit; with `[2]`
+  left on another branch, `[3]` used to name that branch while its cursor sat on the new commit
+
 ## v0.3.0 — tdp v1.3.9
 
 - `p` and `P` on a branch in `[2]` pull and push that branch without checking it out. Pull only moves it forward to its
