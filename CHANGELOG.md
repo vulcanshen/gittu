@@ -12,6 +12,8 @@ Each release names the version of terminu design (tdp) it follows.
 - A filter half typed in `[3]`, `[4]` or `[5]` stays when a change made outside gittu moves that panel on: the typing
   row, the text and the focus stay, and the filter applies to the new list; `[3]` follows the branch only to a commit
   its filter shows. The filter used to be cleared, and the next key landed on the list
+- When an operation stops on conflicts and `[1]` goes to the first conflicted file, `[4]` keeps its filter on that
+  file's history; it used to clear it
 
 ## v0.3.0 — tdp v1.3.9
 

@@ -978,6 +978,43 @@ func TestMergeBranchConflicts(t *testing.T) {
 	}
 }
 
+// TestMergeConflictKeepsTheFilter is tdp panel.14 (panel-202): a merge that
+// stops on conflicts ends in the background (K3). gittu puts [1]'s cursor on
+// the conflict, and [4] follows it to that file's history with its filter
+// still on (the user, 2026-12-28, from gittu).
+func TestMergeConflictKeepsTheFilter(t *testing.T) {
+	r := gittest.New(t)
+	r.Commit("notes.txt", "n\n", "Start the notes")
+	r.Commit("x.txt", "1\n", "One")
+	r.Git("checkout", "-q", "-b", "other")
+	r.Commit("x.txt", "2\n", "Two")
+	r.Git("checkout", "-q", "main")
+	r.Commit("x.txt", "3\n", "Three")
+	r.Write("notes.txt", "changed\n")
+	g, d := start(t, r, 120, 32)
+	d.Press("1", "4", "/") // [1] on notes.txt, [4] its history
+	d.Type("n")
+	d.Press("Enter")
+	if !g.status.logList.Filtering() {
+		t.Fatalf("no filter on [4]:\n%s", strings.Join(d.Screen(), "\n"))
+	}
+	d.Press("2")
+	selectBranch(d, g, kindBranch+"other")
+	d.Press("M", "Enter")
+	done(t, g, d)
+	d.Advance(refreshEvery + time.Second) // the read that puts [1]'s cursor on the conflict
+	d.WaitFor(func() bool { return !g.reading && !g.status.toConflict }, 5*time.Second)
+	if cur, _ := g.status.files.Current(); cur.ID != inConflict+"x.txt" {
+		t.Errorf("[1]'s cursor on %q, not on the conflict", cur.ID)
+	}
+	if g.status.logFile != "x.txt" {
+		t.Errorf("[4] shows the history of %q, not of the conflict", g.status.logFile)
+	}
+	if !g.status.logList.Filtering() {
+		t.Errorf("[4]'s filter gone:\n%s", strings.Join(d.Screen(), "\n"))
+	}
+}
+
 func TestMergeAndRebaseBranch(t *testing.T) {
 	r := gittest.Sample(t)
 	r.Git("stash", "drop", "-q")
