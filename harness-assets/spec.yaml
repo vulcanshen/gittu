@@ -60,6 +60,7 @@ tasks:
       - "repo 一個分支都沒有（剛 git init、還沒 commit）時是空狀態（tdp screen.8）：No branches yet / Press [Space] to see what you can do here"
       - {note: "REMOTES 分頁裡，有對應本地分支的遠端分支 Enter 是 Show，沒有的是 Check out；K3「同一種項目永遠是同一個動作」算不算同一種，tdp 沒寫。先照現在的做", issue: "送給 tdp session（2026-11-23，第 5 題）；tdp main 1a732c6 收了（K3-2 拿掉，tdp v1.3.2 發版）：Enter 是對這一項當下最直觀的動作，app 照每一項的情況決定；gittu 照現在就符合"}
       - "重新讀取後 cursor 還在同一列、那一列指的 commit 換了（pull、commit、在 gittu 外面 commit 或 fetch），[3] 移到它現在指的 commit，跟 cursor 移動一樣（tdp panel.13 的「那一筆變了也跟著換」、panel-201；使用者 2026-12-28 選了補 tdp，tdp v1.3.10 收了；tgo v1.3.13（v1.3.13-beta.1 起）的 Row.Rev：每一列的 Rev 是它指的 commit，stash 是它自己的 hash，指的 commit 沒換就不重跑，使用者在 [3] 移過的 cursor 留著）。[1] CHANGES 不填 Rev：每次重新讀取本來就用 Pager.ReadAgain 重讀 [3] DIFF，填了會走 OnMove、換掉內容，捲動位置與搜尋會掉（tdp note.9）"
+      - {note: "背景的重新讀取讓 [2] 那一列指的 commit 換了，[3] 跟過去之前照 panel.14 先清掉篩選；focus 停在 [3] 篩選的打字列上時，打的字不見、focus 掉到清單（K3：背景的事不可以移動 focus；panel.13：focus 留在原處）。三條沒說要讓哪一條。暫時照現在的做（清掉、跟過去），history.go 的 branchMoved 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）"}
   - id: 4
     spec: 66
     request: 右邊是分支圖，在終端機裡把分支線畫得清楚又好看，大 repo 裡也要夠快；commit 點不要只是單調的圓點
@@ -100,6 +101,7 @@ tasks:
       - "記 App Log：在檔案上打開比較時 Compared <Anchor> with <Other>（跟 Working tree 的比較同一句；tdp note.7：只看不改的動作也記）；[3] 跟著換內容、Enter 換 focus 不記（tdp note.7）"
       - "[3] 是 gittu 自己的 tgo List（一欄路徑、標記欄畫 + Green、- Red、~ Peach，跟 tgo 的差異清單同一套顏色，tdp panel.9）；比較 popup 由 tgo 畫（App.OpenDiff 給一項的 Text），gittu 只給兩邊的名字與內容（tdp E8）"
       - "比較兩個 commit（task 7）的檔案清單還是照 tgo 的比較模式進到 [2] 裡；要不要也改放 [3]，等使用者決定"
+      - {note: "跟 task 3 同一題：[3] 被背景的重新讀取帶著移時，[5] FILES 先清掉篩選再換檔案，focus 在 [5] 的打字列上時一樣被移走。暫時照現在的做，history.go 的 showFiles 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）"}
   - id: 7
     spec: 71
     request: 比較兩個 commit：選兩個 commit，列出有變動的檔案；在檔案上按 Enter，看它前後的差異；按 Esc 一層一層退回
@@ -190,6 +192,7 @@ tasks:
       - "[4] HISTORY（[1] 帶頭時；使用者 2026-11-22：「panel 3 換成 panel 2 cursor 的那個檔案的 history」，當時的 panel 2 是 diff，所以是 [1] cursor 那個檔）：改過那個檔的 commit，新的在前，跟著 [1] 的 cursor 換（tdp panel.13）；label HISTORY: <路徑>；欄跟 [3] 的 COMMITS 一樣、沒有分支圖：HASH、DESCRIPTION、AUTHOR、DATE（SpreadFill、DESCRIPTION 吃掉多的寬度，tdp panel.5）；/ 篩選（tdp panel.14）；讀 git log HEAD -- <路徑>，最多 1000 個，不跟著改名（git log --follow 只跟得了一個檔，還要每個 commit 的舊路徑；README 的限制寫明）；還沒 commit 的改名用舊的路徑（新的路徑還沒有 commit）；衝突的檔進去了（task 14）時是那個檔；同一個檔、同一個 HEAD 只讀一次"
       - "[4] HISTORY 的空狀態（tdp screen.8）：沒有檔 No file to show / Press [1] to go to the files（沒有改動時 Press [2] to see the history，跟 [3] 一樣）；還沒有 commit 時 No commits yet / Press [1] to go to the files；檔案還不在任何 commit 裡（沒追蹤、新加的）Not in any commit yet / Press [1] to go to the files；讀不到時 Can't read the history of <路徑>: <說原因的那一行> / Press [R] to read it again（tdp panel.15），下次讀 repo 時再試"
       - "[4] HISTORY 的 commit 上 Enter（[Enter] Diff — this commit's change to the file, UNIFIED or SPLIT；hint Enter:diff）：tdp note.8 的比較，<路徑> @ <第一個 parent 的短 hash> ↔ <路徑> @ <commit 的短 hash>（第一個 commit 左邊寫 empty、是空的），跟 [5] FILES 的 Enter 同一種（tdp K3）；那個 commit 裡是二進位檔（git log --numstat 寫 - -）時停用（tdp panel.9、M6）；記 App Log：Compared <左> with <右>（tdp note.7）"
+      - {note: "跟 task 3 同一題：背景讀到 HEAD 換了，[4] HISTORY 先清掉篩選再重讀，focus 在 [4] 的打字列上時一樣被移走（v0.3.0 就有）。暫時照現在的做，filelog.go 的 showLog 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）"}
   - id: 12
     spec: 63
     request: stage、unstage、捨棄改動都在 app 裡做

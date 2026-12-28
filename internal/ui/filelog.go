@@ -61,6 +61,9 @@ func (s *statusScreen) showLog() {
 		return
 	}
 	s.logOf, s.logged, s.logP.Fail = key, nil, nil
+	// TODO(tdp): a background read finding HEAD moved clears the filter
+	// being typed too, the focus dropping to the list (K3); sent to the tdp
+	// session 2026-12-28.
 	s.logList.ClearFilter() // another file's history in it (tdp panel.14)
 	s.logP.Name = path
 	s.logList.EmptyHint = "Press [1] to go to the files"

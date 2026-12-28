@@ -457,6 +457,9 @@ func (h *historyScreen) branchMoved(r terminu.Row) tea.Cmd {
 		}
 	}
 	if sha := h.shaOf(r.ID); h.inGraph(sha) {
+		// TODO(tdp): a background read moving the branch on (panel.13) clears
+		// the filter being typed too, the focus dropping to the list (K3);
+		// sent to the tdp session 2026-12-28.
 		h.commits.ClearFilter() // it puts [2]'s cursor on that commit (tdp panel.14)
 		h.commits.Select(sha)
 	}
@@ -649,6 +652,8 @@ func (h *historyScreen) showFiles() {
 	if c.SHA == h.filesOf {
 		return
 	}
+	// TODO(tdp): as in branchMoved, when a background read moved [2]'s
+	// cursor here; sent to the tdp session 2026-12-28.
 	h.files.ClearFilter() // another commit's files in it (tdp panel.14)
 	if msg, err := h.g.repo.Message(c.SHA); err != nil {
 		h.descP.Fail = &terminu.Failure{Fact: "Can't read the message of " + git.Short(c.SHA) + ": " + reason(gitLines(err)), Hint: "Press [R] to read it again"}
