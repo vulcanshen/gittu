@@ -30,9 +30,10 @@ type historyScreen struct {
 	width int
 	// line is the [2] row the Current tab follows (its ID), "" for HEAD.
 	line string
-	// followed is the [2] row branchMoved last ran for: the same row again
-	// is what it points to moved on in a read of the repository (Row.Rev),
-	// not a move of the cursor.
+	// followed is the [2] row branchMoved last ran for, or the row a read
+	// left the cursor on (show): branchMoved on it again is a read's (what
+	// it points to moved on, Row.Rev, or the row it was on gone), not the
+	// user moving the cursor.
 	followed string
 	g        *gittu
 
@@ -226,6 +227,12 @@ func (h *historyScreen) show(s *git.Snapshot, clear bool) {
 	if first && s.Head != "" {
 		// Open on the branch checked out, the graph on HEAD.
 		h.tabs[0].Select(kindBranch + s.Head)
+	}
+	if r, ok := h.cur().Current(); ok && !clear {
+		// The row a read leaves [2]'s cursor on, the one it was on gone or
+		// not: [3] follows it as a read's, its filters kept (branchMoved;
+		// tdp panel-202).
+		h.followed = r.ID
 	}
 	h.commits.SetRows(h.commitRows(s))
 	h.commits.Location = h.scope()
@@ -461,15 +468,15 @@ func (h *historyScreen) branchMoved(r terminu.Row) tea.Cmd {
 			h.commits.Location = h.scope()
 		}
 	}
-	again := r.ID == h.followed
+	read := r.ID == h.followed
 	h.followed = r.ID
 	switch sha := h.shaOf(r.ID); {
 	case !h.inGraph(sha):
-	case !again:
+	case !read:
 		h.commits.ClearFilter() // it puts [2]'s cursor on that commit (tdp panel.14)
 		h.commits.Select(sha)
 	case h.commits.Select(sha):
-		// Moved on in a read: [3]'s and [5]'s filters stay, the typing row
+		// A read's: [3]'s and [5]'s filters stay, the typing row
 		// and the focus with them; [3]'s cursor goes only where its filter
 		// shows (tdp panel.14, panel-202). [5] follows here, so that its
 		// OnMove finds it done and clears nothing.

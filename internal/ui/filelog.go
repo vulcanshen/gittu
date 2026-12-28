@@ -51,7 +51,10 @@ func (s *statusScreen) logPath() string {
 
 // showLog puts in [4] the history of the file under [1]'s cursor, read again
 // when the file or HEAD changes (tdp panel.15 on a read that failed).
-func (s *statusScreen) showLog() {
+// Another file's clears [4]'s filter first (tdp panel.14), but not when read:
+// a read of the repository moved [1]'s cursor or HEAD, and the filter, its
+// typing row and the focus stay (panel-202).
+func (s *statusScreen) showLog(read bool) {
 	path, snap := s.logPath(), s.g.snap
 	key := path
 	if snap != nil {
@@ -61,9 +64,9 @@ func (s *statusScreen) showLog() {
 		return
 	}
 	s.logOf, s.logged, s.logP.Fail = key, nil, nil
-	if path != s.logFile {
+	if path != s.logFile && !read {
 		s.logList.ClearFilter() // another file's history in it (tdp panel.14)
-	} // the same file's, HEAD moved on in a read: the filter stays (panel-202)
+	}
 	s.logFile = path
 	s.logP.Name = path
 	s.logList.EmptyHint = "Press [1] to go to the files"

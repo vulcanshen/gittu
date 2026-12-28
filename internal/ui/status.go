@@ -125,6 +125,9 @@ func (s *statusScreen) show(snap *git.Snapshot) {
 		if i := slices.IndexFunc(snap.Files, git.File.Conflicted); i >= 0 {
 			s.files.ClearFilter() // gittu puts the cursor on it (tdp panel.14)
 			s.files.Select(inConflict + snap.Files[i].Path)
+			if snap.Files[i].Path != s.logFile {
+				s.logList.ClearFilter() // and [4] follows it: gittu's, not the read's
+			}
 		}
 	}
 	if s.conflict != "" {
@@ -685,9 +688,10 @@ func (s *statusScreen) unstageAll() tea.Cmd {
 
 // showDiff shows in [2] the change of the row under [1]'s cursor, its two
 // versions drawn as UNIFIED (tdp note.8 "In a panel"), the location row
-// naming them; again, it is the same row read again (tdp note.9).
+// naming them; again, it is a read of the repository's: the same row read
+// again (tdp note.9), or the row a read put the cursor on.
 func (s *statusScreen) showDiff(again bool) {
-	defer s.showLog() // [4] follows the same file
+	defer s.showLog(again) // [4] follows the same file
 	id, label, name := "", "Diff", ""
 	item, ok := s.item()
 	h, i, inHunk := s.hunk()

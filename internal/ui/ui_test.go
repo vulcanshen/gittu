@@ -3095,6 +3095,33 @@ func TestReadsKeepTheFilter(t *testing.T) {
 		still(t, g, d, g.status.logP, g.status.logList, "Say ev")
 		has(t, d, "Say even more")
 	})
+	// A read that takes away the row under the cursor of the panel followed
+	// puts that cursor on another row: the follow is the read's all the same.
+	t.Run("branch gone", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("j") // [2]: from main to topic
+		d.Press("3", "/")
+		d.Type("Say")
+		r.Git("branch", "-D", "topic")
+		main := strings.TrimSpace(r.Git("rev-parse", "main"))
+		read(t, g, d, func() bool { cur, _ := g.history.cur().Current(); return cur.ID == kindBranch+"main" })
+		still(t, g, d, g.history.histP, g.history.commits, "Say")
+		if cur, _ := g.history.commits.Current(); cur.ID != main {
+			t.Errorf("[3]'s cursor on %.7s, not on main's commit", cur.ID)
+		}
+	})
+	t.Run("file gone", func(t *testing.T) {
+		r := gittest.Sample(t)
+		r.Write("README.md", "changed\n")
+		r.Write("notes.txt", "n\n")
+		g, d := start(t, r, 120, 32)
+		d.Press("1", "4", "/") // [1] on README.md, [4] its history
+		d.Type("Say")
+		r.Git("commit", "-q", "-m", "Polish the readme", "README.md")
+		read(t, g, d, func() bool { return g.status.logFile == "notes.txt" })
+		still(t, g, d, g.status.logP, g.status.logList, "Say")
+	})
 }
 
 // TestFilesLocationFitsAt60: at 60 columns [4] still has room for the two

@@ -43,7 +43,7 @@ tasks:
       cursor 移到分支、遠端分支、tag 上時先記下那一列，[3] 在 Current 分頁就照 task 5 用它重排分支圖；
       cursor 移到分支、遠端分支、tag、stash 上（每一頁的 tgo List.OnMove；換分頁時是換到的那一頁的 cursor）：它指的 commit 在分支圖裡時，[3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），再移 cursor 過去（List.Select；不在分支圖裡就什麼都不動，篩選也不清）；focus 留在 [2]
       重新讀取後 cursor 還在同一列、那一列指的 commit 換了（pull、commit、在 gittu 外面 commit 或 fetch；新的 stash 推上來讓 stash@{0} 換了一個）：跟 cursor 移動一樣，[3] 移到它現在指的 commit，[4]、[5] 跟著（tdp panel.13 的「那一筆變了也跟著換」、panel-201，tdp v1.3.10；tgo v1.3.13（v1.3.13-beta.1 起）的 Row.Rev：每一列的 Rev 是它指的 commit，stash 是它自己的 hash）；指的 commit 沒換就不重跑，使用者在 [3] 移過的 cursor 留著
-      這種跟隨（同一列再跑一次 OnMove：historyScreen.followed 記著上次跟的那一列）不清 [3] 的篩選：打字列、打的字、focus 都不動，List.Select 被篩選藏住時 cursor 留在原處；移過去了就直接 showFiles(false)，[5] 的篩選也留著（tdp panel.14 的「背景發生的事不清篩選」、panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；使用者移 [2] 的 cursor、換分頁時照舊先清掉 [3] 的篩選（panel-180）
+      這種跟隨，與重新讀取讓 [2] 的 cursor 落到另一列（那一列在外面被刪掉、改名）時的跟隨，都算讀取帶起的（historyScreen.followed：上次跟的那一列，或讀完時 cursor 所在的那一列；OnMove 落在它上面就是讀取的），不清 [3] 的篩選：打字列、打的字、focus 都不動，List.Select 被篩選藏住時 cursor 留在原處；移過去了就直接 showFiles(false)，[5] 的篩選也留著（tdp panel.14 的「背景發生的事不清篩選」、panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；使用者移 [2] 的 cursor、換分頁時照舊先清掉 [3] 的篩選（panel-180）
       分支、有對應本地分支的遠端分支（git.Snapshot.Tracked：有本地分支追蹤它，或同名）、tag 上的 Enter（[Enter] Show — its commit in [3]；hint Enter:show；stash 那一列沒有，它的 Enter 是 task 8 的 Show）：
       [3] 先清掉那個清單的篩選（List.ClearFilter；tdp v1.2.18 panel.14 的「app 自己的動作先清掉篩選」、panel-180），不管篩選有沒有擋住那個 commit；[3] 的 cursor 停在它指的 commit（List.Select，下一格畫面捲到看得到），
       tgo App.Focus 把 focus 移到 [3]；不記 App Log。那個 commit 不在分支圖裡時不移動 focus，Info toast「<名字> is not in the graph's 1000 newest commits」
@@ -188,7 +188,7 @@ tasks:
       衝突區塊那一層 MINE · <標記> ↔ THEIRS · <標記>（那一塊兩邊的行）；tgo 打開比較（UNIFIED、SPLIT）或兩邊一樣時 Info toast；App Log 記 Info：Compared <左> with <右>
       沒有改動時：[1] 空狀態 Nothing to commit / Press [2] to see the history；[3] No file to show / Press [2] to see the history（[1] 沒有檔可以去）；[4] 也一樣
       [4] HISTORY（filelog.go；[1] 帶頭時在位置 4）：tgo List，欄 HASH、DESCRIPTION（Shrink、MinWidth 12、Fill）、AUTHOR（Shrink、MinWidth 6、Drop 2）、DATE（Drop 1，Overlay0），SpreadFill，Filterable；label HISTORY: <路徑>（Panel.Name）；
-      showDiff 每次都 defer showLog：路徑是進去的衝突檔，不然是 [1] cursor 那一列的檔（還沒 commit 的改名用 Orig）；路徑與 HEAD 都一樣時不再讀；換了檔案時先清掉 [4] 的篩選（List.ClearFilter；tdp panel.14），只有 HEAD 換了（重新讀取讀到的）時篩選留著，打字列、打的字、focus 都不動（statusScreen.logFile；tdp panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；
+      showDiff 每次都 defer showLog：路徑是進去的衝突檔，不然是 [1] cursor 那一列的檔（還沒 commit 的改名用 Orig）；路徑與 HEAD 都一樣時不再讀；使用者移 [1] 的 cursor 換了檔案時先清掉 [4] 的篩選（List.ClearFilter；tdp panel.14）；重新讀取帶起的（HEAD 換了，或 cursor 那個檔在外面被 stage、commit、還原，cursor 落到另一個檔：show 叫 showDiff(true)，showLog(read)）不清，打字列、打的字、focus 都不動（statusScreen.logFile；merge 做出衝突、gittu 把 [1] 移到衝突的檔時照舊清；tdp panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）；
       git.Repo.FileLog：git log -n 1000 --numstat --format=%x1e%H%x1f%P%x1f%an%x1f%at%x1f%s HEAD -- <路徑>，一個 commit 一筆，numstat 有 - - 開頭的一列時 Binary；
       空狀態：沒有路徑 No file to show / Press [1] to go to the files（沒有改動時 Press [2] to see the history）；還沒有 commit（HeadSHA 空）No commits yet / Press [1] to go to the files；讀到 0 筆 Not in any commit yet / Press [1] to go to the files；
       讀不到時 Panel.Fail Can't read the history of <路徑>: <說原因的那一行> / Press [R] to read it again，下次 showLog 再讀；
