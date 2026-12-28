@@ -45,7 +45,7 @@ tasks:
   - id: 3
     spec: 74
     request: 左邊是分支列表，看得到本地分支、遠端分支、tag、stash；upstream gone 也加個 glyph；點了分支，右邊的分支圖跳到那裡；在 panel 1 按 Enter 切換 focus 到 history panel，捲到那個分支的 commit 點；REMOTE 和 TAG 用分頁作，不要都擠在一個 panel
-    tdp: [tdp panel.1, tdp panel.4, tdp panel.5, tdp panel.7, tdp panel.13, tdp panel.14, tdp terms.4, tdp K12, tdp screen.8, tdp components.5, tdp P5, tdp K3, tdp toast.2, tdp panel.15, tdp M5, tdp note.8, tdp note.7, tdp F5, tdp panel.10, tdp panel.9, tdp confirm, tdp F6]
+    tdp: [tdp panel.1, tdp panel.4, tdp panel.5, tdp panel.7, tdp panel.13, tdp panel.14, tdp terms.4, tdp K12, tdp screen.8, tdp components.5, tdp P5, tdp K3, tdp toast.2, tdp panel.15, tdp M5, tdp note.8, tdp note.7, tdp F5, tdp panel.10, tdp panel.9, tdp confirm, tdp F6, tdp note.9]
     remark:
       - "[1] 有四個分頁（tdp terms.4、panel.4）：BRANCHES（本地分支）、REMOTES（遠端分支，origin/main）、TAGS、STASHES；h|l 切換（tdp K12：一維清單放在有 tab 的 panel 裡，h|l 給 tab），下框 hint 在 Enter 後面寫 h|l:tab（tdp panel.1）。原本是一個清單分四組，使用者 2026-11-19 要 REMOTE 和 TAG 分頁、不要都擠在一個 panel；stash 也是另一種東西，一起拆成分頁。每個分頁是一般清單（tdp panel.5），照名稱排（tag 照版本的數字排，v1.10 在 v1.9 後面；stash 照 stash@{N} 的 N），tdp panel.5 的順序固定；每個分頁有自己的 cursor 與 / 篩選"
       - "沒有東西的分頁是空狀態（tdp screen.8）：No remote branches / Press [f] to fetch every remote；No tags / Press [t] to tag HEAD；No stashes / Press [S] to stash the changes；提示點名的鍵現在按不動時（沒有 remote、還沒有 commit、沒有改動，tdp M6 停用）改點名 Space（Press [Space] to see what you can do here），沒有 remote 的事實改寫 This repository has no remote（提示裡的鍵是 global operation 的熱鍵，在 [1] 上按得到）"
@@ -207,7 +207,7 @@ tasks:
   - id: 13
     spec: 74
     request: commit 在 app 裡完成；commit 的輸入是一張 form：第一列 title、第二列 textarea、第三列送出的按鈕（user 2026-11-20）
-    tdp: [tdp F7, tdp form, tdp textarea, tdp text, tdp input.5, tdp input.10, tdp P3, tdp M4, tdp M6, tdp F6, tdp note.6, tdp note.7, tdp toast.2, tdp E3, tdp components.5, tdp K3, tdp confirm, tdp screen.4, tdp F5, tdp screen.3, tdp color.2, tdp T1, tdp F6-6, tdp K3-15]
+    tdp: [tdp F7, tdp form, tdp textarea, tdp text, tdp input.5, tdp input.10, tdp P3, tdp M4, tdp M6, tdp F6, tdp note.6, tdp note.7, tdp toast.2, tdp E3, tdp components.5, tdp K3, tdp confirm, tdp screen.4, tdp F5, tdp screen.3, tdp color.2, tdp T1, tdp F6-6, tdp K3-15, tdp panel.13, tdp panel.14]
     remark:
       - "global operation [c]ommit（task 10）：開 commit 的 form（使用者 2026-11-20：「commit 的輸入視窗太糟糕了，這部份我們得切個 form 出來，第一 row 是 title, 第二 row 是 textarea 第三是一個 Submit buttom」；tdp form），標題 COMMIT：Title（上下式，text：訊息的第一行）、Description（上下式，textarea：其他的行；form 上照 input.10 只寫第一行，後面還有加 …），動作區一個按鈕 Commit（tdp form.7：按鈕寫按下去要做的事，所以是 Commit，不是使用者說的 Submit）；Title 是必填，送出時檢查（form.16：Title is required）；送出的訊息是 Title、空一行、Description（沒有 Description 就只有 Title），git commit -F 收訊息，hooks 照樣跑。沒有 stage 任何檔案時停用（tdp M6）"
       - "form 上不打字（tdp form.1）：Enter 打開那一欄的 input popup；Title 的 text input 照 input.5 把現在的值當灰字提議、Tab 拿來改；Description 的 textarea 帶著現在的值打開"
