@@ -137,6 +137,7 @@ tasks:
       - {note: "Checking out…、Merging… 寫在 [1] 的位置列（同 task 1）", issue: "送給 tdp session（2026-11-23，第 1 題）；tdp main a999190 收了（panel.10、screen.3、color.2、popup.4、panel-197，tdp v1.3.2 發版）：位置列可以寫這個地方做到一半的事（Lavender，icon 可以表示狀態），也可以寫正在這裡跑的工作（Green，跑的時候 icon 換成 popup.4 的 loading icon）；gittu 的做到一半照現在，Pushing… 要換成 tgo 的 List.LocationWork（Green＋轉圈）；terminu-go v1.3.2，2026-11-23 升上去改好"}
       - {note: "本地分支的 check out 只在有改動時 confirm；F6「一旦決定要 confirm，每次都 confirm」只有 picker 的例外", issue: "送給 tdp session（2026-11-23，第 2 題）；tdp main bc937b0 收了（F6-6，tdp v1.3.2 發版）：只在這一次會丟東西或做得比平常多時才問可以，同樣的狀態問法一樣；gittu 照現在就符合"}
       - {note: "Merge、Rebase 做出的 commit、遠端分支 checkout 建的本地分支，cursor 沒移過去；K3-15 的例子都是專門新增一項的動作", issue: "送給 tdp session（2026-11-23，第 4 題）；tdp main 1e4c140 收了（K3-15，tdp v1.3.2 發版）：cursor 移到新的一項只管目的就是新增的動作，git 動作順帶做出的 commit、本地分支由 app 決定；gittu 留在原處照現在就符合"}
+      - {note: "merge 在背景跑、停在衝突時，gittu 先清掉 [1] CHANGES 的篩選、cursor 放到第一個衝突的檔（tdp panel.14 的 app 自己的動作）；focus 停在 [1] 的打字列上時，打的字與打字列一起不見（K3：背景發生的事不可以移動 focus，例子有工作結束）。分支 620c5b7 的 panel.14 只把重新讀取算成背景，工作結束後 app 移 cursor 算哪一邊沒寫。暫時照現在的做（清掉），status.go 的 show 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意，跟 panel-202 的結果一起）"}
   - id: 9
     spec: 63
     request: 對 commit 能做的事，都在分支圖的 Space 選單
@@ -193,6 +194,7 @@ tasks:
       - "[4] HISTORY 的空狀態（tdp screen.8）：沒有檔 No file to show / Press [1] to go to the files（沒有改動時 Press [2] to see the history，跟 [3] 一樣）；還沒有 commit 時 No commits yet / Press [1] to go to the files；檔案還不在任何 commit 裡（沒追蹤、新加的）Not in any commit yet / Press [1] to go to the files；讀不到時 Can't read the history of <路徑>: <說原因的那一行> / Press [R] to read it again（tdp panel.15），下次讀 repo 時再試"
       - "[4] HISTORY 的 commit 上 Enter（[Enter] Diff — this commit's change to the file, UNIFIED or SPLIT；hint Enter:diff）：tdp note.8 的比較，<路徑> @ <第一個 parent 的短 hash> ↔ <路徑> @ <commit 的短 hash>（第一個 commit 左邊寫 empty、是空的），跟 [5] FILES 的 Enter 同一種（tdp K3）；那個 commit 裡是二進位檔（git log --numstat 寫 - -）時停用（tdp panel.9、M6）；記 App Log：Compared <左> with <右>（tdp note.7）"
       - {note: "跟 task 3 同一題：背景讀到 HEAD 換了，[4] HISTORY 先清掉篩選再重讀，focus 在 [4] 的打字列上時一樣被移走（v0.3.0 就有）。暫時照現在的做，filelog.go 的 showLog 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：背景發生的事不清篩選，打字列、打的字、focus 都留著，篩選套到新的清單上，跟過去的那一項被篩選藏住時 cursor 不移過去；使用者自己移 cursor 帶起的跟隨照舊先清掉（tdp panel.14、panel-202，terminu 的 panel-14-background-keeps-filter 分支 620c5b7，還沒進 tdp 的正式版）。照它改了，TODO(tdp) 拿掉"}
+      - {note: "跟 task 8 同一題：merge 停在衝突、gittu 把 [1] 移到衝突的檔時，[4] HISTORY 跟著換、照 panel.14 清掉篩選，focus 停在 [4] 的打字列上時一樣被移走。暫時照現在的做，status.go 的 show 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意，跟 panel-202 的結果一起）"}
   - id: 12
     spec: 63
     request: stage、unstage、捨棄改動都在 app 裡做

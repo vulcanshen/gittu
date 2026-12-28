@@ -123,6 +123,9 @@ func (s *statusScreen) show(snap *git.Snapshot) {
 	if s.toConflict {
 		s.toConflict = false
 		if i := slices.IndexFunc(snap.Files, git.File.Conflicted); i >= 0 {
+			// TODO(tdp): the merge ended in the background (K3), so clearing
+			// [1]'s and [4]'s filters takes away a typing row the user may be
+			// on; sent to the tdp session 2026-12-28.
 			s.files.ClearFilter() // gittu puts the cursor on it (tdp panel.14)
 			s.files.Select(inConflict + snap.Files[i].Path)
 			if snap.Files[i].Path != s.logFile {
