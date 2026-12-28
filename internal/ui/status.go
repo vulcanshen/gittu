@@ -1395,7 +1395,10 @@ func firstLineMore(text string) string {
 // committed is what a commit gone through says, the popups the form came
 // from closed too (tdp T1). A commit is what Commit is for: [3]'s cursor goes
 // on it, its filter taken away first (tdp K3-15, panel.14); an amend changes
-// the last one, the cursor staying.
+// the last one, the cursor staying. [2]'s cursor goes on the branch the
+// commit is on first, so that [3], which follows it, names that branch too
+// (the user, 2026-12-28, A; tdp K3 leaves it to the app); HEAD detached,
+// [3]'s cursor alone.
 func (g *gittu) committed(msg string, amend bool) func() tea.Cmd {
 	return func() tea.Cmd {
 		g.unsaid.Store(nil) // the toast says it
@@ -1403,6 +1406,9 @@ func (g *gittu) committed(msg string, amend bool) func() tea.Cmd {
 		if g.snap != nil {
 			sha = git.Short(g.snap.HeadSHA)
 			if h := g.history; !amend && h.inGraph(g.snap.HeadSHA) {
+				if g.snap.Head != "" {
+					h.onBranch(g.snap.Head)
+				}
 				h.commits.ClearFilter()
 				h.commits.Select(g.snap.HeadSHA)
 			}

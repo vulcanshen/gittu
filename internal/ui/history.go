@@ -194,6 +194,15 @@ func (h *historyScreen) zoomTo(on bool) tea.Cmd {
 // cur is the list of [1]'s tab now.
 func (h *historyScreen) cur() *terminu.List { return h.tabs[h.branchP.Tab] }
 
+// onBranch puts [2] on its Branches tab, out of a stash's files gone into,
+// the cursor on this branch, its filter taken away first (tdp panel.14).
+func (h *historyScreen) onBranch(name string) {
+	h.branchP.LeaveDiff()
+	h.branchP.Tab, h.branchP.Body = 0, h.tabs[0]
+	h.tabs[0].ClearFilter()
+	h.tabs[0].Select(kindBranch + name)
+}
+
 // show puts a read of the repository on the screen.
 func (h *historyScreen) show(s *git.Snapshot) {
 	h.branchP.Fail, h.histP.Fail = nil, nil

@@ -1297,19 +1297,31 @@ func TestGraphFollowsTheBranch(t *testing.T) {
 		on(t, g, d, strings.TrimSpace(o.Git("rev-parse", "topic")))
 		has(t, d, "More on topic")
 	})
-	t.Run("commit", func(t *testing.T) {
-		r := gittest.Sample(t)
-		r.Write("README.md", "changed\n")
-		r.Git("add", "README.md")
-		g, d := start(t, r, 120, 32)
-		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
-		d.Press("1", "c", "Enter")
-		d.Type("Change the readme")
-		d.Press("Enter", "Tab", "Enter")
-		committed(t, d)
-		d.Press("2")
-		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
-	})
+	// A commit: [2]'s cursor goes on the branch it is on, from another
+	// branch or another tab too, and [3] names it (the user, 2026-12-28, A).
+	for _, c := range []struct{ name, keys string }{{"commit", ""}, {"commit from topic", "j"}, {"commit from tags", "ll"}} {
+		t.Run(c.name, func(t *testing.T) {
+			r := gittest.Sample(t)
+			r.Write("README.md", "changed\n")
+			r.Git("add", "README.md")
+			g, d := start(t, r, 120, 32)
+			for _, k := range c.keys {
+				d.Press(string(k))
+			}
+			d.Press("1", "c", "Enter")
+			d.Type("Change the readme")
+			d.Press("Enter", "Tab", "Enter")
+			committed(t, d)
+			d.Press("2")
+			on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+			if cur, _ := g.history.cur().Current(); g.history.branchP.Tab != 0 || cur.ID != kindBranch+"main" {
+				t.Errorf("[2] on tab %d, its cursor on %q, not on main", g.history.branchP.Tab, cur.ID)
+			}
+			if l := g.history.commits.Location; l != "main" {
+				t.Errorf("[3]'s location row says %q, not main", l)
+			}
+		})
+	}
 }
 
 // TestBranchKeysOnCurrent: on the branch checked out, [2]'s p and P are the
