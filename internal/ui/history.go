@@ -30,7 +30,12 @@ type historyScreen struct {
 	width int
 	// line is the [2] row the Current tab follows (its ID), "" for HEAD.
 	line string
-	g    *gittu
+	// followed is the [2] row branchMoved last ran for, or the row a read
+	// left the cursor on (show): branchMoved on it again is a read's (what
+	// it points to moved on, Row.Rev, or the row it was on gone), not the
+	// user moving the cursor.
+	followed string
+	g        *gittu
 
 	branchP *terminu.Panel
 	// tabs are [1]'s lists, one a tab: the branches, the remote branches, the
@@ -112,7 +117,7 @@ func newHistoryScreen(g *gittu) *historyScreen {
 		Filterable: true,
 		EmptyFact:  "No commits yet",
 		EmptyHint:  "Press [1] to see the files to commit",
-		OnMove:     func(terminu.Row) tea.Cmd { h.showFiles(); return nil },
+		OnMove:     func(terminu.Row) tea.Cmd { h.showFiles(true); return nil },
 	}
 	// Under [2], [3] its message on the left and [4] its files on the
 	// right (the user), both following its cursor (tdp panel.13).
@@ -194,8 +199,18 @@ func (h *historyScreen) zoomTo(on bool) tea.Cmd {
 // cur is the list of [1]'s tab now.
 func (h *historyScreen) cur() *terminu.List { return h.tabs[h.branchP.Tab] }
 
-// show puts a read of the repository on the screen.
-func (h *historyScreen) show(s *git.Snapshot) {
+// onBranch puts [2] on its Branches tab, out of a stash's files gone into,
+// the cursor on this branch, its filter taken away first (tdp panel.14).
+func (h *historyScreen) onBranch(name string) {
+	h.branchP.LeaveDiff()
+	h.branchP.Tab, h.branchP.Body = 0, h.tabs[0]
+	h.tabs[0].ClearFilter()
+	h.tabs[0].Select(kindBranch + name)
+}
+
+// show puts a read of the repository on the screen; clear as showFiles's,
+// false for a read (tdp panel-202).
+func (h *historyScreen) show(s *git.Snapshot, clear bool) {
 	h.branchP.Fail, h.histP.Fail = nil, nil
 	h.emptyHints(s)
 	first := h.tabs[0].Empty()
@@ -213,9 +228,15 @@ func (h *historyScreen) show(s *git.Snapshot) {
 		// Open on the branch checked out, the graph on HEAD.
 		h.tabs[0].Select(kindBranch + s.Head)
 	}
+	if r, ok := h.cur().Current(); ok && !clear {
+		// The row a read leaves [2]'s cursor on, the one it was on gone or
+		// not: [3] follows it as a read's, its filters kept (branchMoved;
+		// tdp panel-202).
+		h.followed = r.ID
+	}
 	h.commits.SetRows(h.commitRows(s))
 	h.commits.Location = h.scope()
-	h.showFiles()
+	h.showFiles(clear)
 }
 
 // emptyHints name in the empty tabs a key that works now (tdp screen.8):
@@ -299,12 +320,14 @@ func firstLine(s string) string {
 }
 
 // branchRows are [1]'s rows: the branches, the remote branches, the tags and
-// the stashes, each kind its tab's (the start of the ID).
+// the stashes, each kind its tab's (the start of the ID). Each row's Rev is
+// the commit it points to, a stash's its own: a pull or a commit moving it,
+// the cursor still on it, the graph follows it (tdp panel.13, panel-201).
 func branchRows(s *git.Snapshot) []terminu.Row {
 	var rows []terminu.Row
 	quiet := terminu.Fg(terminu.Overlay0)
 	for _, b := range s.Branches {
-		r := terminu.Row{ID: kindBranch + b.Name, Cells: []string{b.Name}}
+		r := terminu.Row{ID: kindBranch + b.Name, Rev: b.SHA, Cells: []string{b.Name}}
 		if t := track(b.Ahead, b.Behind, b.Gone); t != "" {
 			st := quiet
 			if b.Gone {
@@ -320,13 +343,13 @@ func branchRows(s *git.Snapshot) []terminu.Row {
 		rows = append(rows, r)
 	}
 	for _, rb := range s.Remotes {
-		rows = append(rows, terminu.Row{ID: kindRemote + rb.Name, Cells: []string{rb.Name}})
+		rows = append(rows, terminu.Row{ID: kindRemote + rb.Name, Rev: rb.SHA, Cells: []string{rb.Name}})
 	}
 	for _, t := range s.Tags {
-		rows = append(rows, terminu.Row{ID: kindTag + t.Name, Cells: []string{t.Name}})
+		rows = append(rows, terminu.Row{ID: kindTag + t.Name, Rev: t.SHA, Cells: []string{t.Name}})
 	}
 	for _, st := range s.Stashes {
-		rows = append(rows, terminu.Row{ID: kindStash + st.Ref, Cells: []string{st.Ref + ": " + st.Message}})
+		rows = append(rows, terminu.Row{ID: kindStash + st.Ref, Rev: st.SHA, Cells: []string{st.Ref + ": " + st.Message}})
 	}
 	return rows
 }
@@ -445,9 +468,19 @@ func (h *historyScreen) branchMoved(r terminu.Row) tea.Cmd {
 			h.commits.Location = h.scope()
 		}
 	}
-	if sha := h.shaOf(r.ID); h.inGraph(sha) {
+	read := r.ID == h.followed
+	h.followed = r.ID
+	switch sha := h.shaOf(r.ID); {
+	case !h.inGraph(sha):
+	case !read:
 		h.commits.ClearFilter() // it puts [2]'s cursor on that commit (tdp panel.14)
 		h.commits.Select(sha)
+	case h.commits.Select(sha):
+		// A read's: [3]'s and [5]'s filters stay, the typing row
+		// and the focus with them; [3]'s cursor goes only where its filter
+		// shows (tdp panel.14, panel-202). [5] follows here, so that its
+		// OnMove finds it done and clears nothing.
+		h.showFiles(false)
 	}
 	return nil
 }
@@ -623,12 +656,16 @@ func (h *historyScreen) commitItems(from, to, fromName, toName string) ([]termin
 // against the empty tree: each
 // its mark in its colour, then its path (tdp panel.13, note.8, panel.9). Its
 // location row is <parent> ↔ <commit>. Read once a commit; a read that
-// failed is tried again on the next read of the repository.
-func (h *historyScreen) showFiles() {
+// failed is tried again on the next read of the repository. clear takes
+// [5]'s filter away first, when the user moved [3]'s cursor (tdp panel.14);
+// a read of the repository moving it keeps the filter (panel-202).
+func (h *historyScreen) showFiles(clear bool) {
 	c, ok := h.current()
 	if !ok {
 		h.files.EmptyFact, h.files.EmptyHint = "No commits yet", "Press [1] to see the files to commit"
-		h.files.ClearFilter()
+		if clear {
+			h.files.ClearFilter()
+		}
 		h.files.SetRows(nil)
 		h.files.Location, h.items, h.filesOf, h.filesP.Fail = "", nil, "", nil
 		h.message, h.descP.Fail = "", nil
@@ -638,7 +675,9 @@ func (h *historyScreen) showFiles() {
 	if c.SHA == h.filesOf {
 		return
 	}
-	h.files.ClearFilter() // another commit's files in it (tdp panel.14)
+	if clear {
+		h.files.ClearFilter() // another commit's files in it (tdp panel.14)
+	}
 	if msg, err := h.g.repo.Message(c.SHA); err != nil {
 		h.descP.Fail = &terminu.Failure{Fact: "Can't read the message of " + git.Short(c.SHA) + ": " + reason(gitLines(err)), Hint: "Press [R] to read it again"}
 		h.message = ""

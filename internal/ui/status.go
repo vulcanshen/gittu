@@ -62,11 +62,12 @@ type statusScreen struct {
 	failed, failedWas string
 
 	// logP is [4] HISTORY, the commits that changed the file under [1]'s
-	// cursor (filelog.go); logOf is the path and HEAD it was read for, its
-	// commits by row ID.
+	// cursor (filelog.go); logOf is the path and HEAD it was read for,
+	// logFile the path alone, its commits by row ID.
 	logP    *terminu.Panel
 	logList *terminu.List
 	logOf   string
+	logFile string
 	logged  map[string]git.FileCommit
 }
 
@@ -122,7 +123,9 @@ func (s *statusScreen) show(snap *git.Snapshot) {
 	if s.toConflict {
 		s.toConflict = false
 		if i := slices.IndexFunc(snap.Files, git.File.Conflicted); i >= 0 {
-			s.files.ClearFilter() // gittu puts the cursor on it (tdp panel.14)
+			// The operation ended in the background (K3): [4] follows the
+			// cursor below as a read's, its filter staying (tdp panel.14,
+			// panel-202). [1] has no filter to hide the conflict.
 			s.files.Select(inConflict + snap.Files[i].Path)
 		}
 	}
@@ -684,9 +687,10 @@ func (s *statusScreen) unstageAll() tea.Cmd {
 
 // showDiff shows in [2] the change of the row under [1]'s cursor, its two
 // versions drawn as UNIFIED (tdp note.8 "In a panel"), the location row
-// naming them; again, it is the same row read again (tdp note.9).
+// naming them; again, it is a read of the repository's: the same row read
+// again (tdp note.9), or the row a read put the cursor on.
 func (s *statusScreen) showDiff(again bool) {
-	defer s.showLog() // [4] follows the same file
+	defer s.showLog(again) // [4] follows the same file
 	id, label, name := "", "Diff", ""
 	item, ok := s.item()
 	h, i, inHunk := s.hunk()
@@ -1395,7 +1399,10 @@ func firstLineMore(text string) string {
 // committed is what a commit gone through says, the popups the form came
 // from closed too (tdp T1). A commit is what Commit is for: [3]'s cursor goes
 // on it, its filter taken away first (tdp K3-15, panel.14); an amend changes
-// the last one, the cursor staying.
+// the last one, the cursor staying. [2]'s cursor goes on the branch the
+// commit is on first, so that [3], which follows it, names that branch too
+// (the user, 2026-12-28, A; tdp K3 leaves it to the app); HEAD detached,
+// [3]'s cursor alone.
 func (g *gittu) committed(msg string, amend bool) func() tea.Cmd {
 	return func() tea.Cmd {
 		g.unsaid.Store(nil) // the toast says it
@@ -1403,6 +1410,9 @@ func (g *gittu) committed(msg string, amend bool) func() tea.Cmd {
 		if g.snap != nil {
 			sha = git.Short(g.snap.HeadSHA)
 			if h := g.history; !amend && h.inGraph(g.snap.HeadSHA) {
+				if g.snap.Head != "" {
+					h.onBranch(g.snap.Head)
+				}
 				h.commits.ClearFilter()
 				h.commits.Select(g.snap.HeadSHA)
 			}

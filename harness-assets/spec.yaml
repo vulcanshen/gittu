@@ -1,6 +1,6 @@
-id: 72
-from: v1.3.6
-to: v1.3.9
+id: 77
+from: v1.3.10
+to: v1.3.11
 tasks:
   - id: 1
     spec: 63
@@ -43,9 +43,9 @@ tasks:
       - "不認得的旗標（- 開頭）、兩個以上的路徑是用錯：stderr 寫 gittu: <哪裡錯>、空一行、用法，結束碼 2；資料夾剛好叫 version、help 時寫 ./version（help 裡寫明）。輸出照 tdp v1.2.18 的 E1（E1-4 到 E1-8）：結果到 stdout、錯誤到 stderr 開頭 gittu: 、結束碼 0 做完 1 沒做完 2 用錯、句子開頭大寫。gittu 沒有不開畫面又讀設定檔的指令，E3-40 管不到"
       - "gittu update（tdp v1.3.0 的 E1、E1-9、E1-10：每個 app 都要有）：照安裝的方式更新到最新的正式版，tgo terminu.SelfUpdate 做（Homebrew 用 vulcanshen/tap 升、安裝腳本裝的換掉執行檔、Scoop 印指令、從原始碼編的說請在那邊更新、比最新版新時說一聲）；從原始碼編的補一句怎麼更新：git pull && make install；更新完沒有別的事要做；help 列出它，資料夾叫 update 也要寫 ./update"
   - id: 3
-    spec: 63
+    spec: 77
     request: 左邊是分支列表，看得到本地分支、遠端分支、tag、stash；upstream gone 也加個 glyph；點了分支，右邊的分支圖跳到那裡；在 panel 1 按 Enter 切換 focus 到 history panel，捲到那個分支的 commit 點；REMOTE 和 TAG 用分頁作，不要都擠在一個 panel
-    tdp: [tdp panel.1, tdp panel.4, tdp panel.5, tdp panel.7, tdp panel.13, tdp panel.14, tdp terms.4, tdp K12, tdp screen.8, tdp components.5, tdp P5, tdp K3, tdp toast.2, tdp panel.15, tdp M5, tdp note.8, tdp note.7, tdp F5, tdp panel.10, tdp panel.9, tdp confirm, tdp F6]
+    tdp: [tdp panel.1, tdp panel.4, tdp panel.5, tdp panel.7, tdp panel.13, tdp panel.14, tdp terms.4, tdp K12, tdp screen.8, tdp components.5, tdp P5, tdp K3, tdp toast.2, tdp panel.15, tdp M5, tdp note.8, tdp note.7, tdp F5, tdp panel.10, tdp panel.9, tdp confirm, tdp F6, tdp note.9]
     remark:
       - "[1] 有四個分頁（tdp terms.4、panel.4）：BRANCHES（本地分支）、REMOTES（遠端分支，origin/main）、TAGS、STASHES；h|l 切換（tdp K12：一維清單放在有 tab 的 panel 裡，h|l 給 tab），下框 hint 在 Enter 後面寫 h|l:tab（tdp panel.1）。原本是一個清單分四組，使用者 2026-11-19 要 REMOTE 和 TAG 分頁、不要都擠在一個 panel；stash 也是另一種東西，一起拆成分頁。每個分頁是一般清單（tdp panel.5），照名稱排（tag 照版本的數字排，v1.10 在 v1.9 後面；stash 照 stash@{N} 的 N），tdp panel.5 的順序固定；每個分頁有自己的 cursor 與 / 篩選"
       - "沒有東西的分頁是空狀態（tdp screen.8）：No remote branches / Press [f] to fetch every remote；No tags / Press [t] to tag HEAD；No stashes / Press [S] to stash the changes；提示點名的鍵現在按不動時（沒有 remote、還沒有 commit、沒有改動，tdp M6 停用）改點名 Space（Press [Space] to see what you can do here），沒有 remote 的事實改寫 This repository has no remote（提示裡的鍵是 global operation 的熱鍵，在 [1] 上按得到）"
@@ -59,6 +59,8 @@ tasks:
       - "2026-11-20 起 [2] 不再進到 commit 的檔案（task 6 改放在 [3]）；比較模式（task 7）進到的清單裡 Tab、數字鍵不作用，[1] 動不了，所以不用再退回分支圖（原本用 tgo Panel.LeaveDiff，2026-11-19 回報給 tdp session 的缺口，terminu-go v1.2.18 加的）"
       - "repo 一個分支都沒有（剛 git init、還沒 commit）時是空狀態（tdp screen.8）：No branches yet / Press [Space] to see what you can do here"
       - {note: "REMOTES 分頁裡，有對應本地分支的遠端分支 Enter 是 Show，沒有的是 Check out；K3「同一種項目永遠是同一個動作」算不算同一種，tdp 沒寫。先照現在的做", issue: "送給 tdp session（2026-11-23，第 5 題）；tdp main 1a732c6 收了（K3-2 拿掉，tdp v1.3.2 發版）：Enter 是對這一項當下最直觀的動作，app 照每一項的情況決定；gittu 照現在就符合"}
+      - "重新讀取後 cursor 還在同一列、那一列指的 commit 換了（pull、commit、在 gittu 外面 commit 或 fetch），[3] 移到它現在指的 commit，跟 cursor 移動一樣（tdp panel.13 的「那一筆變了也跟著換」、panel-201；使用者 2026-12-28 選了補 tdp，tdp v1.3.10 收了；tgo v1.3.13（v1.3.13-beta.1 起）的 Row.Rev：每一列的 Rev 是它指的 commit，stash 是它自己的 hash，指的 commit 沒換就不重跑，使用者在 [3] 移過的 cursor 留著）。[1] CHANGES 不填 Rev：每次重新讀取本來就用 Pager.ReadAgain 重讀 [3] DIFF，填了會走 OnMove、換掉內容，捲動位置與搜尋會掉（tdp note.9）"
+      - {note: "背景的重新讀取讓 [2] 那一列指的 commit 換了，[3] 跟過去之前照 panel.14 先清掉篩選；focus 停在 [3] 篩選的打字列上時，打的字不見、focus 掉到清單（K3：背景的事不可以移動 focus；panel.13：focus 留在原處）。三條沒說要讓哪一條。暫時照現在的做（清掉、跟過去），history.go 的 branchMoved 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：背景發生的事不清篩選，打字列、打的字、focus 都留著，篩選套到新的清單上，跟過去的那一項被篩選藏住時 cursor 不移過去；使用者自己移 cursor 帶起的跟隨照舊先清掉（tdp panel.14、panel-202，先在 terminu 的 panel-14-background-keeps-filter 分支 620c5b7，tdp v1.3.11 發版收了，terminu-go v1.3.14 對到它）。照它改了，TODO(tdp) 拿掉"}
   - id: 4
     spec: 66
     request: 右邊是分支圖，在終端機裡把分支線畫得清楚又好看，大 repo 裡也要夠快；commit 點不要只是單調的圓點
@@ -88,7 +90,7 @@ tasks:
       - "切到哪個分頁只記到 gittu 關掉（user：關掉再打開不記得），不存檔（tdp E3）；切分頁是換看的方式，不記 App Log（tdp note.7：切 tab 不是動作）"
       - "位置列寫目前是哪一條線：Current 寫那個分支、遠端分支或 tag 的名字，All 寫 All branches（tdp panel.10）"
   - id: 6
-    spec: 57
+    spec: 77
     request: 看一個 commit：它的訊息（[3]，左邊）、有哪些檔案變了（[4]，右邊；user 2026-11-20 拆成左右），在檔案上按 Enter，看它前後的差異（使用者 2026-11-19）；檔案放在 [2] 下面常駐的 [3]，跟著 [2] 的 cursor 換，不再進到 [2] 裡（使用者 2026-11-20：進去後上面的 CURRENT／ALL 還在、切了沒差，很怪；popup 順序對、操作怪）
     tdp: [tdp panel.13, tdp note.8, tdp panel.9, tdp K3, tdp note.7, tdp P5, tdp M5, tdp M6, tdp panel-177, tdp panel-178, tdp note-101, tdp note-102, tdp F7, tdp toast.2, tdp note.6, tdp E8, tdp screen.8, tdp panel.15, tdp panel.5, tdp panel.7, tdp panel.10, tdp panel.14, tdp K4, tdp components.3, tdp components.5]
     remark:
@@ -99,6 +101,7 @@ tasks:
       - "記 App Log：在檔案上打開比較時 Compared <Anchor> with <Other>（跟 Working tree 的比較同一句；tdp note.7：只看不改的動作也記）；[3] 跟著換內容、Enter 換 focus 不記（tdp note.7）"
       - "[3] 是 gittu 自己的 tgo List（一欄路徑、標記欄畫 + Green、- Red、~ Peach，跟 tgo 的差異清單同一套顏色，tdp panel.9）；比較 popup 由 tgo 畫（App.OpenDiff 給一項的 Text），gittu 只給兩邊的名字與內容（tdp E8）"
       - "比較兩個 commit（task 7）的檔案清單還是照 tgo 的比較模式進到 [2] 裡；要不要也改放 [3]，等使用者決定"
+      - {note: "跟 task 3 同一題：[3] 被背景的重新讀取帶著移時，[5] FILES 先清掉篩選再換檔案，focus 在 [5] 的打字列上時一樣被移走。暫時照現在的做，history.go 的 showFiles 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：背景發生的事不清篩選，打字列、打的字、focus 都留著，篩選套到新的清單上，跟過去的那一項被篩選藏住時 cursor 不移過去；使用者自己移 cursor 帶起的跟隨照舊先清掉（tdp panel.14、panel-202，先在 terminu 的 panel-14-background-keeps-filter 分支 620c5b7，tdp v1.3.11 發版收了，terminu-go v1.3.14 對到它）。照它改了，TODO(tdp) 拿掉"}
   - id: 7
     spec: 71
     request: 比較兩個 commit：選兩個 commit，列出有變動的檔案；在檔案上按 Enter，看它前後的差異；按 Esc 一層一層退回
@@ -114,7 +117,7 @@ tasks:
       - "模式裡 [2]、[3] 下框的 hint 是模式的鍵 D|Enter:diff，不是 [2] 自己的 Enter:files z:zoom（tdp K11：模式的鍵寫在 footer 與下框 hint）；原本 tgo 的 Panel.hint() 沒看模式，gittu 2026-11-20 發現，tdp session 轉 terminu-go，v1.2.21-beta.3 修了，gittu 不用改"
       - {note: "Diff 模式的 anchor 是占兩列的 commit（下面一列放 ref，tdp panel.5 的占好幾列的項目）時，tgo 只把第一列畫成 Yellow 底，下面那一列沒有底色；cursor 的其他列照 panel.5 跟著亮。tdp panel.9 只寫 anchor 那一列，其他列沒寫。使用者 2026-11-20 要跟 cursor 一樣整個項目都蓋到；gittu 暫時不動（底色由 tgo 畫）", issue: "送給 tdp session（2026-11-20）；tdp main ac90e9e 收了（panel.5、panel.9、panel-196，使用者擴大成每個占好幾列的項目）：cursor 只在第一列，其他列保留自己的底色，左緣一條 Subtext1 的直線、最後一列整個內寬底線，不再用 Surface1；anchor 一樣的記號用 Yellow，cursor 停在 anchor 上時第一列畫 cursor、其他列留著 Yellow 的記號。tgo 下一版畫，gittu 不用改，等它發版再升；terminu-go v1.3.1-beta.1 畫了（2026-11-20 升上去）；tdp v1.3.1 改成漸層（tdp main c4fd84d，使用者看了直線與底線覺得糟）：anchor 的其他列底色從 Yellow 淡兩次（#3c3733）開始、往右漸層到終端機的底色，terminu-go v1.3.1 畫"}
   - id: 8
-    spec: 72
+    spec: 77
     request: 一般的 git 操作都在 app 裡完成，全部從 Space 選單執行；分支、遠端分支、tag、stash 能做的事都在 Space 選單；本機分支不用切換過去就能 pull、push（user 2026-12-09：「我要能夠針對該分支（不用切換），的 push 和 pull 功能」）
     tdp: [tdp note.8, tdp P3, tdp M2, tdp M3, tdp M5, tdp M6, tdp K3, tdp F6, tdp confirm, tdp text, tdp select, tdp T1, tdp F5, tdp toast.2, tdp note.6, tdp note.7, tdp P5, tdp K12, tdp components.5, tdp F7, tdp panel.9, tdp panel.10, tdp note-102, tdp input.5, tdp screen.4, tdp panel.14, tdp M4, tdp K13, tdp K13-2, tdp K13-3, tdp screen.3, tdp color.2, tdp F6-6, tdp K3-15, tdp panel-197, tdp M4-5, tdp M4-6]
     remark:
@@ -134,6 +137,7 @@ tasks:
       - {note: "Checking out…、Merging… 寫在 [1] 的位置列（同 task 1）", issue: "送給 tdp session（2026-11-23，第 1 題）；tdp main a999190 收了（panel.10、screen.3、color.2、popup.4、panel-197，tdp v1.3.2 發版）：位置列可以寫這個地方做到一半的事（Lavender，icon 可以表示狀態），也可以寫正在這裡跑的工作（Green，跑的時候 icon 換成 popup.4 的 loading icon）；gittu 的做到一半照現在，Pushing… 要換成 tgo 的 List.LocationWork（Green＋轉圈）；terminu-go v1.3.2，2026-11-23 升上去改好"}
       - {note: "本地分支的 check out 只在有改動時 confirm；F6「一旦決定要 confirm，每次都 confirm」只有 picker 的例外", issue: "送給 tdp session（2026-11-23，第 2 題）；tdp main bc937b0 收了（F6-6，tdp v1.3.2 發版）：只在這一次會丟東西或做得比平常多時才問可以，同樣的狀態問法一樣；gittu 照現在就符合"}
       - {note: "Merge、Rebase 做出的 commit、遠端分支 checkout 建的本地分支，cursor 沒移過去；K3-15 的例子都是專門新增一項的動作", issue: "送給 tdp session（2026-11-23，第 4 題）；tdp main 1e4c140 收了（K3-15，tdp v1.3.2 發版）：cursor 移到新的一項只管目的就是新增的動作，git 動作順帶做出的 commit、本地分支由 app 決定；gittu 留在原處照現在就符合"}
+      - {note: "merge 在背景跑、停在衝突時，gittu 先清掉 [1] CHANGES 的篩選、cursor 放到第一個衝突的檔（tdp panel.14 的 app 自己的動作）；focus 停在 [1] 的打字列上時，打的字與打字列一起不見（K3：背景發生的事不可以移動 focus，例子有工作結束）。分支 620c5b7 的 panel.14 只把重新讀取算成背景，工作結束後 app 移 cursor 算哪一邊沒寫。暫時照現在的做（清掉），status.go 的 show 標 TODO(tdp)。（[1] 其實不能篩選，清 [1] 篩選那一行一直沒有作用，實際被清的是 [4] 的，見 task 11；2026-12-28 照答覆改的時候發現，跟 terminu 更正了）", issue: "送給 tdp session（terminu，2026-12-28，使用者同意，跟 panel-202 的結果一起）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：篩選留著，跟 panel-202 一樣；merge 停在衝突是工作結束，算背景發生的事，app 因此移 cursor 也一樣，篩選不清，篩選藏住那一項時 cursor 不移過去（tdp panel.14、panel-202，先在 terminu 的 panel-14-background-keeps-filter 分支 bbdd728，tdp v1.3.11 發版收了，terminu-go v1.3.14 對到它）。使用者的原則：「UIUX 操作規 UIUX 操作，畫面資料顯示規資料顯示，兩者不應該互相鎖定」。照它改了，TODO(tdp) 拿掉"}
   - id: 9
     spec: 63
     request: 對 commit 能做的事，都在分支圖的 Space 選單
@@ -163,7 +167,7 @@ tasks:
       - {note: "Discard all 沒有熱鍵（K13）", issue: "送給 tdp session（2026-11-23，第 3 題）；tdp main 77b7cc1（M3：任何動作都可以沒有熱鍵，app 照使用情境判斷）與 66c8cf1（K13-6：K13 只管目的就是永久拿掉的動作，順帶丟東西的照它做的事取字母，[A]bort、[H]ard 可以，會丟東西時照 F6 問）收了，tdp v1.3.2 發版；gittu 照現在就符合"}
       - {note: "Pull、Pull all、global 的 Merge 做出的 commit，cursor 沒移過去（K3-15）", issue: "送給 tdp session（2026-11-23，第 4 題）；tdp main 1e4c140 收了（K3-15，tdp v1.3.2 發版）：cursor 移到新的一項只管目的就是新增的動作，git 動作順帶做出的 commit、本地分支由 app 決定；gittu 留在原處照現在就符合"}
   - id: 11
-    spec: 66
+    spec: 77
     request: 看工作區的檔案（git 叫 working tree）：哪些 stage 了、哪些還沒，每個檔案改了什麼
     tdp: [tdp note.8, tdp terms.2, tdp panel.5, tdp panel.7, tdp panel.10, tdp panel.11, tdp panel.13, tdp screen.8, tdp K3, tdp components.5, tdp P5, tdp note.9, tdp T2, tdp panel.9, tdp M5, tdp note-101, tdp note.7, tdp panel.15, tdp F5, tdp panel.1, tdp toast.2, tdp T1, tdp F7, tdp M6, tdp L5, tdp L5-4, tdp panel.14]
     remark:
@@ -189,6 +193,8 @@ tasks:
       - "[4] HISTORY（[1] 帶頭時；使用者 2026-11-22：「panel 3 換成 panel 2 cursor 的那個檔案的 history」，當時的 panel 2 是 diff，所以是 [1] cursor 那個檔）：改過那個檔的 commit，新的在前，跟著 [1] 的 cursor 換（tdp panel.13）；label HISTORY: <路徑>；欄跟 [3] 的 COMMITS 一樣、沒有分支圖：HASH、DESCRIPTION、AUTHOR、DATE（SpreadFill、DESCRIPTION 吃掉多的寬度，tdp panel.5）；/ 篩選（tdp panel.14）；讀 git log HEAD -- <路徑>，最多 1000 個，不跟著改名（git log --follow 只跟得了一個檔，還要每個 commit 的舊路徑；README 的限制寫明）；還沒 commit 的改名用舊的路徑（新的路徑還沒有 commit）；衝突的檔進去了（task 14）時是那個檔；同一個檔、同一個 HEAD 只讀一次"
       - "[4] HISTORY 的空狀態（tdp screen.8）：沒有檔 No file to show / Press [1] to go to the files（沒有改動時 Press [2] to see the history，跟 [3] 一樣）；還沒有 commit 時 No commits yet / Press [1] to go to the files；檔案還不在任何 commit 裡（沒追蹤、新加的）Not in any commit yet / Press [1] to go to the files；讀不到時 Can't read the history of <路徑>: <說原因的那一行> / Press [R] to read it again（tdp panel.15），下次讀 repo 時再試"
       - "[4] HISTORY 的 commit 上 Enter（[Enter] Diff — this commit's change to the file, UNIFIED or SPLIT；hint Enter:diff）：tdp note.8 的比較，<路徑> @ <第一個 parent 的短 hash> ↔ <路徑> @ <commit 的短 hash>（第一個 commit 左邊寫 empty、是空的），跟 [5] FILES 的 Enter 同一種（tdp K3）；那個 commit 裡是二進位檔（git log --numstat 寫 - -）時停用（tdp panel.9、M6）；記 App Log：Compared <左> with <右>（tdp note.7）"
+      - {note: "跟 task 3 同一題：背景讀到 HEAD 換了，[4] HISTORY 先清掉篩選再重讀，focus 在 [4] 的打字列上時一樣被移走（v0.3.0 就有）。暫時照現在的做，filelog.go 的 showLog 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：背景發生的事不清篩選，打字列、打的字、focus 都留著，篩選套到新的清單上，跟過去的那一項被篩選藏住時 cursor 不移過去；使用者自己移 cursor 帶起的跟隨照舊先清掉（tdp panel.14、panel-202，先在 terminu 的 panel-14-background-keeps-filter 分支 620c5b7，tdp v1.3.11 發版收了，terminu-go v1.3.14 對到它）。照它改了，TODO(tdp) 拿掉"}
+      - {note: "跟 task 8 同一題：merge 停在衝突、gittu 把 [1] 移到衝突的檔時，[4] HISTORY 跟著換、照 panel.14 清掉篩選，focus 停在 [4] 的打字列上時一樣被移走。暫時照現在的做，status.go 的 show 標 TODO(tdp)", issue: "送給 tdp session（terminu，2026-12-28，使用者同意，跟 panel-202 的結果一起）；使用者在 terminu 的 session 定了（同一天，terminu 轉來）：篩選留著，跟 panel-202 一樣：merge 停在衝突是工作結束，算背景發生的事，app 因此移 cursor 也一樣（tdp panel.14、panel-202，先在 terminu 的 panel-14-background-keeps-filter 分支 bbdd728，tdp v1.3.11 發版收了，terminu-go v1.3.14 對到它）。照它改了：[4] 跟過去算重新讀取帶起的（show 叫 showDiff(true)，showLog(read)），篩選留著，TODO(tdp) 拿掉"}
   - id: 12
     spec: 63
     request: stage、unstage、捨棄改動都在 app 裡做
@@ -204,9 +210,9 @@ tasks:
       - {note: "一個檔的 Discard 沒有熱鍵（K13）", issue: "送給 tdp session（2026-11-23，第 3 題）；tdp main 77b7cc1（M3：任何動作都可以沒有熱鍵，app 照使用情境判斷）與 66c8cf1（K13-6：K13 只管目的就是永久拿掉的動作，順帶丟東西的照它做的事取字母，[A]bort、[H]ard 可以，會丟東西時照 F6 問）收了，tdp v1.3.2 發版；gittu 照現在就符合"}
       - {note: "s 之後 cursor 到同一組的下一個檔，[1] 有篩選時要不要先清掉（panel.14），tdp 沒寫", issue: "送給 tdp session（2026-11-23，第 6 題）；tdp main 87beef0 收了（panel-198，tdp v1.3.2 發版）：使用者的動作讓篩選後的那一項移走，篩選留著，cursor 落在看得到的哪一項由 app 決定；gittu 照現在就符合"}
   - id: 13
-    spec: 63
+    spec: 74
     request: commit 在 app 裡完成；commit 的輸入是一張 form：第一列 title、第二列 textarea、第三列送出的按鈕（user 2026-11-20）
-    tdp: [tdp F7, tdp form, tdp textarea, tdp text, tdp input.5, tdp input.10, tdp P3, tdp M4, tdp M6, tdp F6, tdp note.6, tdp note.7, tdp toast.2, tdp E3, tdp components.5, tdp K3, tdp confirm, tdp screen.4, tdp F5, tdp screen.3, tdp color.2, tdp T1, tdp F6-6, tdp K3-15]
+    tdp: [tdp F7, tdp form, tdp textarea, tdp text, tdp input.5, tdp input.10, tdp P3, tdp M4, tdp M6, tdp F6, tdp note.6, tdp note.7, tdp toast.2, tdp E3, tdp components.5, tdp K3, tdp confirm, tdp screen.4, tdp F5, tdp screen.3, tdp color.2, tdp T1, tdp F6-6, tdp K3-15, tdp panel.13, tdp panel.14]
     remark:
       - "global operation [c]ommit（task 10）：開 commit 的 form（使用者 2026-11-20：「commit 的輸入視窗太糟糕了，這部份我們得切個 form 出來，第一 row 是 title, 第二 row 是 textarea 第三是一個 Submit buttom」；tdp form），標題 COMMIT：Title（上下式，text：訊息的第一行）、Description（上下式，textarea：其他的行；form 上照 input.10 只寫第一行，後面還有加 …），動作區一個按鈕 Commit（tdp form.7：按鈕寫按下去要做的事，所以是 Commit，不是使用者說的 Submit）；Title 是必填，送出時檢查（form.16：Title is required）；送出的訊息是 Title、空一行、Description（沒有 Description 就只有 Title），git commit -F 收訊息，hooks 照樣跑。沒有 stage 任何檔案時停用（tdp M6）"
       - "form 上不打字（tdp form.1）：Enter 打開那一欄的 input popup；Title 的 text input 照 input.5 把現在的值當灰字提議、Tab 拿來改；Description 的 textarea 帶著現在的值打開"
@@ -217,6 +223,7 @@ tasks:
       - {note: "Amend 只在 HEAD 已經推上 upstream 時 confirm（F6）", issue: "送給 tdp session（2026-11-23，第 2 題）；tdp main bc937b0 收了（F6-6，tdp v1.3.2 發版）：只在這一次會丟東西或做得比平常多時才問可以，同樣的狀態問法一樣；gittu 照現在就符合"}
       - {note: "Commit、Amend 做出的 commit，cursor 沒移過去（K3-15）", issue: "送給 tdp session（2026-11-23，第 4 題）；tdp main 1e4c140 收了（K3-15，tdp v1.3.2 發版）：cursor 移到新的一項只管目的就是新增的動作，git 動作順帶做出的 commit、本地分支由 app 決定；gittu 留在原處照現在就符合"}
       - "Commit 做好之後，[3] COMMITS 先清掉篩選、cursor 移到新的 commit（tdp v1.3.2 的 K3-15：Commit 的目的就是新增一個 commit，不是順帶多出來的；2026-11-23 review 判違反後改；上面第 4 題的回答說的是 Merge、Pull 這類順帶做出的）；Amend 改的是上一個 commit，cursor 留在原處"
+      - "Commit 做好之後，[2] 的 cursor 先移到 commit 落在的那個分支（換到 Branches 分頁、離開進到的 stash 檔案清單、先清掉篩選，tdp panel.14），[3] 跟著它、cursor 落在新的 commit：[3] 的位置列寫的分支跟 cursor 那一列對得起來（使用者 2026-12-28 選 A；tdp v1.3.10 的 K3、K3-15 補的：新的那一項出現在跟著另一個 panel 走的 panel 裡、卻屬於那邊 cursor 以外的另一筆時，各個 cursor 怎麼動由 app 決定）。HEAD detached 時沒有分支可以移，只移 [3] 的 cursor；Amend 照舊不移"
   - id: 14
     spec: 66
     request: merge 和解衝突：在衝突的檔上按 Enter 到 [2]、再按 Enter 用 editor 改，改完重新讀、檢查還有沒有衝突標記，[r] 把一個檔標成已解決、勾選的從 Space menu 一起標成已解決（user 2026-11-20；R 的熱鍵後來拿掉）；也可以每個衝突的區塊選「用我的」「用對方的」或「兩個都要」，畫面得同時看得到兩邊
@@ -355,7 +362,7 @@ tasks:
       - "更新（tdp E1）：用 Scoop 裝的，gittu update 印出 scoop update gittu（terminu-go 的 SelfUpdate 做）"
       - "發版（harness project.2、project.7）：goreleaser 打開標著 Windows 的幾行（windows amd64、arm64，zip；scoop bucket vulcanshen/scoop-bucket）；release.yml 的測試加 windows-latest（不帶 -race）；install.ps1、uninstall.ps1 照家族 Windows 版 app 的寫法（怎麼寫 app 可以自行決定）；README 的需求、安裝、限制加上 Windows（tdp E7）"
       - "驗收：terminu-go 的測試畫面跑得了的照樣寫測試；console、Windows 的終端機、安裝與更新要在使用者的 Windows VM 上走一遍（work.yaml 的 user 作保）"
-      - {note: "release.yml 的 go test 沒帶 -timeout，用 Go 預設的 10m：gittu 的 internal/ui 在 macOS 平常 382–452s、Windows 354–385s，v0.3.0-beta.1 在 macOS runner 慢的時候超過 600s 被中斷（run 48259161422），release 被 skip。範本只准加 windows-latest（harness project.2），gittu 不自己改；暫時重跑失敗的 job", issue: "送給 harness session（2026-12-09，release.yml 的測試上限）；harness 回覆照 A 改範本：兩個 go test 都加 -timeout 30m（job 的 timeout-minutes 預設 360 分鐘，不用加），terminu 看過後發 harness v1.3.10；gittu 下一次發版時照 check 重新複製 release.yml"}
+      - {note: "release.yml 的 go test 沒帶 -timeout，用 Go 預設的 10m：gittu 的 internal/ui 在 macOS 平常 382–452s、Windows 354–385s，v0.3.0-beta.1 在 macOS runner 慢的時候超過 600s 被中斷（run 48259161422），release 被 skip。範本只准加 windows-latest（harness project.2），gittu 不自己改；暫時重跑失敗的 job", issue: "送給 harness session（2026-12-09，release.yml 的測試上限）；harness 回覆照 A 改範本：兩個 go test 都加 -timeout 30m（job 的 timeout-minutes 預設 360 分鐘，不用加），terminu 看過後發 harness v1.3.10；gittu 下一次發版時照 check 重新複製 release.yml；2026-12-28 照 harness 範本重新複製（測試的 matrix 留著 windows-latest）"}
   - id: 25
     spec: 68
     request: GitHub 的 social preview（使用者 2026-11-24：「我發現我們少做了 social preview」）

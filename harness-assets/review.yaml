@@ -1,4 +1,4 @@
-spec: 16
+spec: 75
 tasks:
   - id: 1
     accepted: true
@@ -15,25 +15,20 @@ tasks:
   - id: 7
     accepted: true
   - id: 8
-    accepted: false
-    reason: "tdp 不清楚：Cherry-pick、Revert、不是 fast-forward 的 Merge、Pull、Commit 做出新的 commit 之後，[2] 的 cursor 留在原處；tdp K3（K3-15）的「新增一項之後，cursor 移到新的那一項」例子都是專門新增一項的動作（New、Copy、Import），git 動作順帶做出的 commit 算不算沒寫"
-  - id: 9
-    accepted: false
-    reason: "tdp 不清楚：Cherry-pick、Revert、不是 fast-forward 的 Merge、Pull、Commit 做出新的 commit 之後，[2] 的 cursor 留在原處；tdp K3（K3-15）的「新增一項之後，cursor 移到新的那一項」例子都是專門新增一項的動作（New、Copy、Import），git 動作順帶做出的 commit 算不算沒寫"
-  - id: 10
-    accepted: false
-    reason: "tdp 不清楚：Cherry-pick、Revert、不是 fast-forward 的 Merge、Pull、Commit 做出新的 commit 之後，[2] 的 cursor 留在原處；tdp K3（K3-15）的「新增一項之後，cursor 移到新的那一項」例子都是專門新增一項的動作（New、Copy、Import），git 動作順帶做出的 commit 算不算沒寫"
-  - id: 11
     accepted: true
+  - id: 9
+    accepted: true
+  - id: 10
+    accepted: true
+  - id: 11
+    accepted: false
+    reason: tdp 不清楚：merge 在背景跑、停在衝突時，gittu 把 [1] 的 cursor 移到衝突的檔，[4] HISTORY 跟著換、照 panel.14 的「app 自己的動作先清掉篩選」清掉篩選；focus 停在 [4] 的打字列上時就被移走（K3：背景發生的事不可以移動 focus；分支 620c5b7 的 panel.14 只把重新讀取算成背景，工作跑完後 app 移 cursor 帶起的跟隨算哪一邊沒寫）。task 8 的 [1] CHANGES 也撞同一處
   - id: 12
-    accepted: false
-    reason: "違反：Stage、Unstage、Discard、Stage all、Unstage all 的 git 失敗怎麼報、App Log 記什麼，紀錄沒寫（tdp F5）"
+    accepted: true
   - id: 13
-    accepted: false
-    reason: "違反：Amend 的結果與失敗、清空訊息怎麼擋，紀錄沒寫（tdp note.7、F5、K3）。tdp 不清楚：textarea 帶著準備好的訊息（merge 的、上次沒 commit 成功的、amend 的）沒改就送出時照那份訊息 commit（Textarea.Unchanged）；K3-8 寫沒改就直接關掉，建議值（input.6）只用在單行的 input。另外 Cherry-pick、Revert、不是 fast-forward 的 Merge、Pull、Commit 做出新的 commit 之後，[2] 的 cursor 留在原處；tdp K3（K3-15）的「新增一項之後，cursor 移到新的那一項」例子都是專門新增一項的動作（New、Copy、Import），git 動作順帶做出的 commit 算不算沒寫"
+    accepted: true
   - id: 14
-    accepted: false
-    reason: "違反：改寫衝突的檔、最後一個區塊的 git add、整個檔用一邊、Abort、Continue（不是停在衝突的）失敗時怎麼報、App Log 記什麼，紀錄沒寫（tdp F5）"
+    accepted: true
   - id: 15
     accepted: true
   - id: 16
@@ -43,4 +38,14 @@ tasks:
   - id: 18
     accepted: true
   - id: 19
+    accepted: true
+  - id: 20
+    accepted: true
+  - id: 21
+    accepted: true
+  - id: 23
+    accepted: true
+  - id: 24
+    accepted: true
+  - id: 25
     accepted: true

@@ -978,6 +978,43 @@ func TestMergeBranchConflicts(t *testing.T) {
 	}
 }
 
+// TestMergeConflictKeepsTheFilter is tdp panel.14 (panel-202): a merge that
+// stops on conflicts ends in the background (K3). gittu puts [1]'s cursor on
+// the conflict, and [4] follows it to that file's history with its filter
+// still on (the user, 2026-12-28, from gittu).
+func TestMergeConflictKeepsTheFilter(t *testing.T) {
+	r := gittest.New(t)
+	r.Commit("notes.txt", "n\n", "Start the notes")
+	r.Commit("x.txt", "1\n", "One")
+	r.Git("checkout", "-q", "-b", "other")
+	r.Commit("x.txt", "2\n", "Two")
+	r.Git("checkout", "-q", "main")
+	r.Commit("x.txt", "3\n", "Three")
+	r.Write("notes.txt", "changed\n")
+	g, d := start(t, r, 120, 32)
+	d.Press("1", "4", "/") // [1] on notes.txt, [4] its history
+	d.Type("n")
+	d.Press("Enter")
+	if !g.status.logList.Filtering() {
+		t.Fatalf("no filter on [4]:\n%s", strings.Join(d.Screen(), "\n"))
+	}
+	d.Press("2")
+	selectBranch(d, g, kindBranch+"other")
+	d.Press("M", "Enter")
+	done(t, g, d)
+	d.Advance(refreshEvery + time.Second) // the read that puts [1]'s cursor on the conflict
+	d.WaitFor(func() bool { return !g.reading && !g.status.toConflict }, 5*time.Second)
+	if cur, _ := g.status.files.Current(); cur.ID != inConflict+"x.txt" {
+		t.Errorf("[1]'s cursor on %q, not on the conflict", cur.ID)
+	}
+	if g.status.logFile != "x.txt" {
+		t.Errorf("[4] shows the history of %q, not of the conflict", g.status.logFile)
+	}
+	if !g.status.logList.Filtering() {
+		t.Errorf("[4]'s filter gone:\n%s", strings.Join(d.Screen(), "\n"))
+	}
+}
+
 func TestMergeAndRebaseBranch(t *testing.T) {
 	r := gittest.Sample(t)
 	r.Git("stash", "drop", "-q")
@@ -1253,6 +1290,75 @@ func TestPullBranchDiverged(t *testing.T) {
 	}
 	d.Press("Esc", "!")
 	has(t, d, "[rejected]")
+}
+
+// TestGraphFollowsTheBranch: the branch under [2]'s cursor moved on, the
+// cursor still on it, [3]'s cursor goes to its new commit and [4] and [5]
+// show it, as when [2]'s cursor moves (tdp panel.13, panel-201): a commit
+// made outside gittu, a pull. Read again with the branch where it was,
+// [3]'s cursor stays where the user put it.
+func TestGraphFollowsTheBranch(t *testing.T) {
+	on := func(t *testing.T, g *gittu, d *tdptest.Driver, sha string) {
+		t.Helper()
+		d.WaitFor(func() bool {
+			cur, _ := g.history.commits.Current()
+			return !g.reading && cur.ID == sha && g.history.filesOf == sha
+		}, 5*time.Second)
+		if cur, _ := g.history.commits.Current(); cur.ID != sha || g.history.filesOf != sha {
+			t.Fatalf("[3]'s cursor on %.7s and [5] on %.7s, not on %.7s:\n%s", cur.ID, g.history.filesOf, sha, strings.Join(d.Screen(), "\n"))
+		}
+	}
+	t.Run("outside", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		head := strings.TrimSpace(r.Git("rev-parse", "main"))
+		on(t, g, d, head)
+		d.Press("Tab", "j") // [3]'s cursor on an older commit
+		older, _ := g.history.commits.Current()
+		on(t, g, d, older.ID)
+		d.Press("R") // main where it was: [3] stays
+		d.WaitFor(func() bool { return d.Has("Read ") }, 5*time.Second)
+		on(t, g, d, older.ID)
+		r.Commit("later.txt", "later\n", "Made outside")
+		d.Press("R")
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+		has(t, d, "Made outside")
+	})
+	t.Run("pull", func(t *testing.T) {
+		r, o := topicBehind(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("j") // [2]: from main to topic
+		on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "topic")))
+		d.Press("p")
+		done(t, g, d)
+		on(t, g, d, strings.TrimSpace(o.Git("rev-parse", "topic")))
+		has(t, d, "More on topic")
+	})
+	// A commit: [2]'s cursor goes on the branch it is on, from another
+	// branch or another tab too, and [3] names it (the user, 2026-12-28, A).
+	for _, c := range []struct{ name, keys string }{{"commit", ""}, {"commit from topic", "j"}, {"commit from tags", "ll"}} {
+		t.Run(c.name, func(t *testing.T) {
+			r := gittest.Sample(t)
+			r.Write("README.md", "changed\n")
+			r.Git("add", "README.md")
+			g, d := start(t, r, 120, 32)
+			for _, k := range c.keys {
+				d.Press(string(k))
+			}
+			d.Press("1", "c", "Enter")
+			d.Type("Change the readme")
+			d.Press("Enter", "Tab", "Enter")
+			committed(t, d)
+			d.Press("2")
+			on(t, g, d, strings.TrimSpace(r.Git("rev-parse", "main")))
+			if cur, _ := g.history.cur().Current(); g.history.branchP.Tab != 0 || cur.ID != kindBranch+"main" {
+				t.Errorf("[2] on tab %d, its cursor on %q, not on main", g.history.branchP.Tab, cur.ID)
+			}
+			if l := g.history.commits.Location; l != "main" {
+				t.Errorf("[3]'s location row says %q, not main", l)
+			}
+		})
+	}
 }
 
 // TestBranchKeysOnCurrent: on the branch checked out, [2]'s p and P are the
@@ -2952,6 +3058,107 @@ func TestFollowersClearTheirFilter(t *testing.T) {
 	if g.status.logList.Filtering() {
 		t.Error("[4] lists another file's history with its filter still on")
 	}
+}
+
+// TestReadsKeepTheFilter is tdp panel.14 (panel-202): a read of the
+// repository moving what a panel follows keeps its filter, half a word
+// typed: the typing row, the text and the focus stay, the filter on the new
+// list, and the next key goes on typing. [3] follows the branch only to a
+// commit its filter shows (the user, 2026-12-28, from gittu).
+func TestReadsKeepTheFilter(t *testing.T) {
+	read := func(t *testing.T, g *gittu, d *tdptest.Driver, done func() bool) {
+		t.Helper()
+		d.Advance(refreshEvery + time.Second)
+		d.WaitFor(func() bool { return !g.reading && done() }, 5*time.Second)
+	}
+	still := func(t *testing.T, g *gittu, d *tdptest.Driver, p *terminu.Panel, l *terminu.List, typed string) {
+		t.Helper()
+		if !l.Typing() || g.a.Screen().Focused() != p {
+			t.Fatalf("the typing row or the focus gone:\n%s", strings.Join(d.Screen(), "\n"))
+		}
+		has(t, d, "\uf105 "+typed)
+	}
+	t.Run("graph", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("3", "/")
+		d.Type("Polis")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool { return g.history.filesOf == sha })
+		still(t, g, d, g.history.histP, g.history.commits, "Polis")
+		if cur, _ := g.history.commits.Current(); cur.ID != sha {
+			t.Errorf("[3]'s cursor on %.7s, not on the new commit", cur.ID)
+		}
+		d.Type("h")
+		still(t, g, d, g.history.histP, g.history.commits, "Polish")
+		has(t, d, "Polish the widgets")
+	})
+	t.Run("graph hides it", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		grow := strings.TrimSpace(r.Git("rev-parse", "feature"))
+		d.Press("3", "/")
+		d.Type("Grow th")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool {
+			return slices.ContainsFunc(g.history.commits.Rows(), func(r terminu.Row) bool { return r.ID == sha })
+		})
+		still(t, g, d, g.history.histP, g.history.commits, "Grow th")
+		if cur, _ := g.history.commits.Current(); cur.ID != grow {
+			t.Errorf("[3]'s cursor on %.7s, not on Grow the feature, the one its filter shows", cur.ID)
+		}
+	})
+	t.Run("files", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("5", "/")
+		d.Type("wid")
+		sha := r.Commit("widgets.txt", "w\n", "Polish the widgets")
+		read(t, g, d, func() bool { return g.history.filesOf == sha })
+		still(t, g, d, g.history.filesP, g.history.files, "wid")
+		has(t, d, "widgets.txt")
+	})
+	t.Run("file history", func(t *testing.T) {
+		r := gittest.Sample(t)
+		r.Write("README.md", "changed\n")
+		g, d := start(t, r, 120, 32)
+		d.Press("1", "4", "/") // [1] on README.md, [4] its history
+		d.Type("Say ev")
+		head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
+		r.Write("widgets.txt", "w\n")
+		r.Git("add", "widgets.txt")
+		r.Git("commit", "-q", "-m", "Polish the widgets")
+		read(t, g, d, func() bool { return g.status.logOf != "" && !strings.HasSuffix(g.status.logOf, "@"+head) })
+		still(t, g, d, g.status.logP, g.status.logList, "Say ev")
+		has(t, d, "Say even more")
+	})
+	// A read that takes away the row under the cursor of the panel followed
+	// puts that cursor on another row: the follow is the read's all the same.
+	t.Run("branch gone", func(t *testing.T) {
+		r := gittest.Sample(t)
+		g, d := start(t, r, 120, 32)
+		d.Press("j") // [2]: from main to topic
+		d.Press("3", "/")
+		d.Type("Say")
+		r.Git("branch", "-D", "topic")
+		main := strings.TrimSpace(r.Git("rev-parse", "main"))
+		read(t, g, d, func() bool { cur, _ := g.history.cur().Current(); return cur.ID == kindBranch+"main" })
+		still(t, g, d, g.history.histP, g.history.commits, "Say")
+		if cur, _ := g.history.commits.Current(); cur.ID != main {
+			t.Errorf("[3]'s cursor on %.7s, not on main's commit", cur.ID)
+		}
+	})
+	t.Run("file gone", func(t *testing.T) {
+		r := gittest.Sample(t)
+		r.Write("README.md", "changed\n")
+		r.Write("notes.txt", "n\n")
+		g, d := start(t, r, 120, 32)
+		d.Press("1", "4", "/") // [1] on README.md, [4] its history
+		d.Type("Say")
+		r.Git("commit", "-q", "-m", "Polish the readme", "README.md")
+		read(t, g, d, func() bool { return g.status.logFile == "notes.txt" })
+		still(t, g, d, g.status.logP, g.status.logList, "Say")
+	})
 }
 
 // TestFilesLocationFitsAt60: at 60 columns [4] still has room for the two

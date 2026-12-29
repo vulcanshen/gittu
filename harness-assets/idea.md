@@ -365,6 +365,23 @@ user 照原話：「我發現我們少做了 social preview」
 user 照原話：「我要能夠針對該分支（不用切換），的 push 和 pull 功能, 還有 fetch all 現在是 global operation, 但是我在 fetch all 之後，感覺有問題, remote 和 local 對不上」
 說明了做法（[2] 本機分支上 p、P 作用在 cursor 那個分支，別的分支的 pull 只 fast-forward；fetch 加 --prune，tag 不清）之後：「好，照這樣做」
 
+## 重新讀取後明細跟著那一筆換；commit 完 [2] 跟到分支上（2026-12-28）
+
+錄介紹片時（2026-12-10）發現：按 p 拉完，或 [2] 停在別的分支時 commit 完按 2 回來，[3] 沒跟著 [2] 那個分支現在的樣子換。
+
+- 使用者在 terminu 的 session 選了補 tdp：panel.13 加一點「那一筆變了也跟著換」（terminu 轉述，2026-12-28）
+- commit 落在目前的分支、[2] 的 cursor 停在別的分支時，tdp K3 放給 app 決定（使用者在 terminu 的 session 選的，terminu 轉述，2026-12-28）；
+  gittu 這邊問了 A（commit 完 [2] 跳到 checkout 的分支，[3] 跟著它、cursor 落在新的 commit）、B（兩邊都不動）、C（照原本：[3] 的 cursor 在新的 commit，[2] 不動）。
+  user 照原話：「A」
+
+## 背景重新讀取不清篩選（2026-12-28）
+
+發版前的 review 發現：背景重新讀取讓 [3]、[5]、[4] 跟著換時會先清掉篩選，正在打篩選的人打到一半的字會不見、focus 掉到清單上，接著打的字母變成熱鍵。
+使用者同意回報 tdp（原話：「回報吧」「送吧」），在 terminu 的 session 定了（terminu 轉來）：背景發生的事不清篩選，打字列、打的字、focus 都留著，
+篩選套到新的清單上；跟過去的那一項被篩選藏住時，cursor 不移過去。使用者自己移 cursor 帶起的跟隨，照舊先清掉篩選。
+
+同一輪 review 又發現：merge 停在衝突時，gittu 把 [1] 移到衝突的檔，[4] 跟著換、清掉篩選。使用者同意一起回報（原話：「一起回報吧」「送吧」），在 terminu 的 session 定了（terminu 轉來）：一樣留著篩選。工作結束算背景發生的事，app 因此移 cursor 也一樣。使用者的原則：「UIUX 操作規 UIUX 操作，畫面資料顯示規資料顯示，兩者不應該互相鎖定」。
+
 ## 後續可擴充
 
 - 開工之後，依實際使用時發現的 GUI 和 TUI 不合的地方，回頭打磨細節。

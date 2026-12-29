@@ -24,10 +24,14 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - run: go test -race ./...
+      # -timeout 30m: go test stops a package after 10 minutes by default,
+      # and a package of many tdptest flows takes 6 or 7 on a macOS or
+      # Windows runner (e.g. gittu's internal/ui), over 10 when the runner is
+      # slow. 30 minutes still ends a test that hangs.
+      - run: go test -race -timeout 30m ./...
         if: runner.os != 'Windows'
       # -race needs cgo, which a Windows runner has no compiler for
-      - run: go test ./...
+      - run: go test -timeout 30m ./...
         if: runner.os == 'Windows'
 
   release:
